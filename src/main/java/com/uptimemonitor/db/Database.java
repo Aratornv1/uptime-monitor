@@ -1,6 +1,6 @@
 package com.uptimemonitor.db;
 
-import com.uptimemonitor.config.Config;
+import com.uptimemonitor.config.DatabaseConfig;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import com.zaxxer.hikari.pool.HikariPool.PoolInitializationException;
@@ -31,12 +31,12 @@ public final class Database implements AutoCloseable {
      *
      * @throws DatabaseException if the database is not available
      */
-    public static Database open(Config config) {
+    public static Database open(DatabaseConfig config) {
         HikariConfig hikari = new HikariConfig();
         hikari.setPoolName("database");
-        hikari.setJdbcUrl(config.databaseUrl());
-        hikari.setUsername(config.databaseUser());
-        hikari.setPassword(config.databasePassword());
+        hikari.setJdbcUrl(config.url());
+        hikari.setUsername(config.user());
+        hikari.setPassword(config.password());
         hikari.setMaximumPoolSize(MAX_CONNECTIONS);
         hikari.setConnectionTimeout(CONNECTION_TIMEOUT.toMillis());
         try {

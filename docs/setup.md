@@ -48,6 +48,7 @@ The service reads its settings from environment variables. If a required variabl
 | `DATABASE_USER` | yes | `uptime` | Database user |
 | `DATABASE_PASSWORD` | yes | none | Database password |
 | `ADMIN_PASSWORD_HASH` | yes | none | Output of the `hash-password` command |
+| `HOST` | no | `127.0.0.1` | Address of the web server; use `0.0.0.0` in a container |
 | `PORT` | no | `8080` | Port of the web server |
 | `COOKIE_SECURE` | no | `true` | Set to `false` only for local work without HTTPS |
 | `ALLOW_PRIVATE_TARGETS` | no | `false` | Set to `true` only to check local sites during development |

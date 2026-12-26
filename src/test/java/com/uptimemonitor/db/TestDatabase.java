@@ -1,11 +1,10 @@
 package com.uptimemonitor.db;
 
-import com.uptimemonitor.config.Config;
+import com.uptimemonitor.config.DatabaseConfig;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -45,12 +44,10 @@ public final class TestDatabase {
         return Database.open(config(name));
     }
 
-    private static Config config(String databaseName) {
-        return Config.from(Map.of(
-                "DATABASE_URL", "jdbc:postgresql://" + CONTAINER.getHost() + ":"
-                        + CONTAINER.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT) + "/" + databaseName,
-                "DATABASE_USER", CONTAINER.getUsername(),
-                "DATABASE_PASSWORD", CONTAINER.getPassword()));
+    private static DatabaseConfig config(String databaseName) {
+        String url = "jdbc:postgresql://" + CONTAINER.getHost() + ":"
+                + CONTAINER.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT) + "/" + databaseName;
+        return new DatabaseConfig(url, CONTAINER.getUsername(), CONTAINER.getPassword());
     }
 
     private static void execute(String sql) {
