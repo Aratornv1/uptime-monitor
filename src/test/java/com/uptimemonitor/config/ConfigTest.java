@@ -13,10 +13,14 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class ConfigTest {
 
+    private static final String VALID_HASH =
+            "pbkdf2-sha256:600000:" + "A".repeat(22) + ":" + "A".repeat(43);
+
     private final Map<String, String> environment = new HashMap<>(Map.of(
             "DATABASE_URL", "jdbc:postgresql://localhost:54330/uptime",
             "DATABASE_USER", "uptime",
-            "DATABASE_PASSWORD", "test-password"));
+            "DATABASE_PASSWORD", "test-password",
+            "ADMIN_PASSWORD_HASH", VALID_HASH));
 
     @Test
     void readsTheEnvironment() {
@@ -65,6 +69,26 @@ class ConfigTest {
 
         assertTrue(error.getMessage().contains("DATABASE_URL must start with"));
         assertFalse(error.getMessage().contains("secret"));
+    }
+
+    @Test
+    void readsTheAdminSettings() {
+        assertTrue(Config.from(environment).admin().secureCookie());
+
+        environment.put("COOKIE_SECURE", "false");
+        assertFalse(Config.from(environment).admin().secureCookie());
+    }
+
+    @Test
+    void rejectsInvalidAdminSettings() {
+        environment.put("ADMIN_PASSWORD_HASH", "my-password");
+        environment.put("COOKIE_SECURE", "no");
+
+        ConfigException error = assertThrows(ConfigException.class, () -> Config.from(environment));
+
+        assertTrue(error.getMessage().contains("ADMIN_PASSWORD_HASH is not valid"));
+        assertTrue(error.getMessage().contains("COOKIE_SECURE must be true or false"));
+        assertFalse(error.getMessage().contains("my-password"));
     }
 
     @Test

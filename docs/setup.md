@@ -73,6 +73,7 @@ Get-Content .env | Where-Object { $_ -match '^\w+=' } | ForEach-Object {
 ```powershell
 docker compose up -d --wait db
 .\mvnw.cmd verify
+java -jar target\uptime-monitor.jar hash-password   # first time only; copy the line to .env and load it again
 java -jar target\uptime-monitor.jar
 ```
 

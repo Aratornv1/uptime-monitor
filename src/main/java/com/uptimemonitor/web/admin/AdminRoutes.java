@@ -1,0 +1,40 @@
+package com.uptimemonitor.web.admin;
+
+import com.uptimemonitor.auth.Authenticator;
+import com.uptimemonitor.auth.LoginLimiter;
+import com.uptimemonitor.auth.SessionStore;
+import com.uptimemonitor.config.AdminConfig;
+import com.uptimemonitor.db.Database;
+import com.uptimemonitor.monitor.MonitorRepository;
+import com.uptimemonitor.web.http.Response;
+import com.uptimemonitor.web.http.Router;
+import com.uptimemonitor.web.http.Routes;
+import java.time.Clock;
+
+/** The addresses of the login and the admin area. */
+public final class AdminRoutes implements Routes {
+
+    private final AdminGuard guard;
+    private final LoginController login;
+    private final Database database;
+    private final MonitorRepository monitors;
+
+    public AdminRoutes(AdminConfig config, Clock clock, Database database, MonitorRepository monitors) {
+        SessionStore sessions = new SessionStore(clock);
+        SessionCookie cookie = new SessionCookie(config.secureCookie());
+        this.guard = new AdminGuard(sessions, cookie);
+        this.login = new LoginController(
+                new Authenticator(config.passwordHash(), new LoginLimiter(clock), sessions), sessions, cookie);
+        this.database = database;
+        this.monitors = monitors;
+    }
+
+    @Override
+    public void addTo(Router router) {
+        router.get("/login", login::showForm)
+                .post("/login", login::logIn)
+                .post("/logout", guard.protect(login::logOut))
+                .get("/admin", guard.protect((_, session) -> Response.html(200,
+                        MonitorListPage.render(database.withConnection(monitors::findAll), session))));
+    }
+}

@@ -41,6 +41,14 @@ final class Environment {
         return defaultValue;
     }
 
+    boolean optionalBoolean(String name, boolean defaultValue) {
+        String value = optional(name, Boolean.toString(defaultValue));
+        if (!value.equals("true") && !value.equals("false")) {
+            addProblem(name + " must be true or false");
+        }
+        return value.equals("true");
+    }
+
     void addProblem(String problem) {
         problems.add(problem);
     }

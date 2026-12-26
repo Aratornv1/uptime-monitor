@@ -11,11 +11,14 @@ import com.uptimemonitor.db.Database;
 import com.uptimemonitor.db.MigrationRunner;
 import com.uptimemonitor.incident.IncidentRepository;
 import com.uptimemonitor.incident.ResultRecorder;
+import com.uptimemonitor.monitor.MonitorRepository;
 import com.uptimemonitor.monitor.MonitorSchedule;
 import com.uptimemonitor.monitor.MonitorStateRepository;
 import com.uptimemonitor.status.StatusQuery;
 import com.uptimemonitor.web.PublicRoutes;
 import com.uptimemonitor.web.Website;
+import com.uptimemonitor.web.admin.AdminRoutes;
+import com.uptimemonitor.web.http.Handler;
 import com.uptimemonitor.web.http.WebServer;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
@@ -40,9 +43,16 @@ final class Service {
         ResultRecorder recorder = new ResultRecorder(database, new MonitorStateRepository(),
                 new CheckHistory(new CheckRepository(), dailyStats), new IncidentRepository(), new AlertRepository());
 
-        WebServer web = WebServer.start(config.web().host(), config.web().port(), Website.create(
-                new PublicRoutes(new StatusQuery(database, dailyStats), Clock.systemUTC())));
+        WebServer web = WebServer.start(config.web().host(), config.web().port(),
+                createWebsite(config, database, dailyStats));
         CheckRuntime.start(dueMonitors, recorder, web::close, database::close);
         LOG.log(Level.INFO, "The service is running on http://" + config.web().host() + ":" + web.port());
+    }
+
+    private static Handler createWebsite(Config config, Database database, DailyStatsRepository dailyStats) {
+        Clock clock = Clock.systemUTC();
+        return Website.create(
+                new PublicRoutes(new StatusQuery(database, dailyStats), clock),
+                new AdminRoutes(config.admin(), clock, database, new MonitorRepository()));
     }
 }
