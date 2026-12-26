@@ -48,4 +48,14 @@ class PasswordHashTest {
         return assertThrows(IllegalArgumentException.class,
                 () -> HashPasswordCommand.hash(password, repeated)).getMessage();
     }
+
+    @Test
+    void acceptsOnlyCharactersThatEveryTerminalReadsAlike() {
+        // Ukrainian letters, a tab, and a letter with an accent
+        for (String password : new String[] {"пароль із літерами", "password\twith tab", "pássword 12345"}) {
+            char[] typed = password.toCharArray();
+
+            assertThrows(IllegalArgumentException.class, () -> HashPasswordCommand.hash(typed, typed.clone()));
+        }
+    }
 }

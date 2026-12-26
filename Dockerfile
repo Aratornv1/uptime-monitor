@@ -6,8 +6,17 @@ COPY mvnw pom.xml ./
 COPY src src
 RUN ./mvnw -B -ntp -q package -Dmaven.test.skip=true
 
-# The final image has only the Java runtime and the application.
-FROM eclipse-temurin:25-jre-alpine
+# A Java runtime with only the modules that the service uses. A new library may need another module.
+FROM eclipse-temurin:25-jdk-alpine AS runtime
+RUN jlink --add-modules java.base,java.management,java.naming,java.net.http,java.security.jgss,java.sql,jdk.httpserver \
+      --strip-java-debug-attributes --no-man-pages --no-header-files --compress=zip-6 --output /java \
+ # The class data archive makes startup faster and saves memory. It must match the object headers.
+ && /java/bin/java -XX:+UseCompactObjectHeaders -Xshare:dump > /dev/null
+
+# The final image has only that runtime and the application.
+FROM alpine:3.24
+COPY --from=runtime /java /java
+ENV PATH="/java/bin:${PATH}"
 RUN addgroup -S app && adduser -S app -G app
 WORKDIR /app
 COPY --from=build /app/target/lib lib

@@ -7,10 +7,12 @@ import com.uptimemonitor.auth.PasswordHash;
 import com.uptimemonitor.config.AdminConfig;
 import com.uptimemonitor.db.Database;
 import com.uptimemonitor.db.TestDatabase;
+import com.uptimemonitor.monitor.JdbcMonitorService;
 import com.uptimemonitor.monitor.Monitor;
 import com.uptimemonitor.monitor.MonitorRepository;
 import com.uptimemonitor.net.PublicOnlyPolicy;
 import com.uptimemonitor.net.TargetPolicy;
+import com.uptimemonitor.status.FailureQuery;
 import com.uptimemonitor.web.Website;
 import com.uptimemonitor.web.http.Response;
 import java.net.InetAddress;
@@ -31,8 +33,8 @@ class MonitorAdminTest {
     private final Database database = TestDatabase.migrated();
     private final MonitorRepository monitors = new MonitorRepository();
     private final Browser browser = new Browser(Website.create(
-            new AdminRoutes(new AdminConfig(PASSWORD, true), Clock.systemUTC(), database, monitors,
-                    TargetPolicy.ALLOW_ALL)));
+            new AdminRoutes(new AdminConfig(PASSWORD, true), Clock.systemUTC(), new JdbcMonitorService(database),
+                    new FailureQuery(database), TargetPolicy.ALLOW_ALL)));
 
     @BeforeEach
     void logIn() {
@@ -65,7 +67,7 @@ class MonitorAdminTest {
     @Test
     void rejectsAnAddressInAPrivateNetwork() {
         Browser guarded = new Browser(Website.create(new AdminRoutes(new AdminConfig(PASSWORD, true),
-                Clock.systemUTC(), database, monitors, new PublicOnlyPolicy(InetAddress::getAllByName))));
+                Clock.systemUTC(), new JdbcMonitorService(database), new FailureQuery(database), new PublicOnlyPolicy(InetAddress::getAllByName))));
         guarded.post("/login", Map.of("password", "correct password"));
         guarded.get("/admin/monitors/new");
 

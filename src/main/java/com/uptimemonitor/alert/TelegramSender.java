@@ -10,11 +10,13 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Sends messages with the Telegram Bot API. */
-public final class TelegramSender implements AlertSender, AutoCloseable {
+public final class TelegramSender implements AlertSender {
 
     public static final URI TELEGRAM = URI.create("https://api.telegram.org");
 
@@ -24,7 +26,8 @@ public final class TelegramSender implements AlertSender, AutoCloseable {
     private static final Pattern RETRY_AFTER = Pattern.compile("\"retry_after\"\\s*:\\s*(\\d{1,9})");
     private static final Pattern DESCRIPTION = Pattern.compile("\"description\"\\s*:\\s*\"([^\"\\\\]{0,200})");
 
-    private final HttpClient client = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
+    private final ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor();
+    private final HttpClient client = HttpClient.newBuilder().connectTimeout(TIMEOUT).executor(threads).build();
     private final URI sendMessage;
     private final String chatId;
 
@@ -59,6 +62,7 @@ public final class TelegramSender implements AlertSender, AutoCloseable {
     @Override
     public void close() {
         client.shutdownNow();
+        threads.shutdownNow();
     }
 
     private static String find(Pattern pattern, String text, String otherwise) {

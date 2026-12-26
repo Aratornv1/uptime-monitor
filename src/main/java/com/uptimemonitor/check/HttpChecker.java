@@ -13,6 +13,8 @@ import java.nio.channels.UnresolvedAddressException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import javax.net.ssl.SSLException;
 
 /** Checks a site with a single GET request. */
@@ -20,12 +22,15 @@ public final class HttpChecker implements Checker, AutoCloseable {
 
     private static final String USER_AGENT = "UptimeMonitor/0.1";
 
+    // Without its own executor, the client keeps a pool of platform threads, one per running request.
+    private final ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor();
     private final HttpClient client;
     private final Clock clock;
 
     public HttpChecker(Clock clock) {
         this.clock = clock;
         this.client = HttpClient.newBuilder()
+                .executor(threads)
                 .version(HttpClient.Version.HTTP_1_1)
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
@@ -56,6 +61,7 @@ public final class HttpChecker implements Checker, AutoCloseable {
     @Override
     public void close() {
         client.shutdownNow();
+        threads.shutdownNow();
     }
 
     /** Closes the body without reading it, which also closes the connection. */

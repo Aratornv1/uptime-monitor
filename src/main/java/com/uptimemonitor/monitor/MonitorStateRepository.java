@@ -9,10 +9,6 @@ import java.util.Optional;
 /** Reads and writes the state of monitors. The caller provides the connection and controls the transaction. */
 public final class MonitorStateRepository {
 
-    /** The values that decide how a new result changes a monitor. */
-    public record LockedMonitor(MonitorState state, int failureThreshold) {
-    }
-
     /** Locks the monitor until the end of the transaction. Returns nothing if it does not exist. */
     public Optional<LockedMonitor> lock(Connection connection, long id) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""

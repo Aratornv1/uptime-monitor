@@ -4,22 +4,20 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.uptimemonitor.alert.AlertRepository;
 import com.uptimemonitor.auth.PasswordHash;
 import com.uptimemonitor.check.CheckError;
-import com.uptimemonitor.check.CheckHistory;
-import com.uptimemonitor.check.CheckRepository;
 import com.uptimemonitor.check.CheckResult;
 import com.uptimemonitor.check.DailyStatsRepository;
 import com.uptimemonitor.config.AdminConfig;
 import com.uptimemonitor.db.Database;
 import com.uptimemonitor.db.TestDatabase;
-import com.uptimemonitor.incident.IncidentRepository;
+import com.uptimemonitor.incident.JdbcRecordingStore;
 import com.uptimemonitor.incident.ResultRecorder;
+import com.uptimemonitor.monitor.JdbcMonitorService;
 import com.uptimemonitor.monitor.Monitor;
 import com.uptimemonitor.monitor.MonitorRepository;
-import com.uptimemonitor.monitor.MonitorStateRepository;
 import com.uptimemonitor.net.TargetPolicy;
+import com.uptimemonitor.status.FailureQuery;
 import com.uptimemonitor.web.Website;
 import java.net.URI;
 import java.time.Clock;
@@ -37,10 +35,8 @@ class FailurePageTest {
 
     private final Database database = TestDatabase.migrated();
     private final Browser browser = new Browser(Website.create(new AdminRoutes(new AdminConfig(PASSWORD, true),
-            Clock.systemUTC(), database, new MonitorRepository(), TargetPolicy.ALLOW_ALL)));
-    private final ResultRecorder recorder = new ResultRecorder(database, new MonitorStateRepository(),
-            new CheckHistory(new CheckRepository(), new DailyStatsRepository()), new IncidentRepository(),
-            new AlertRepository());
+            Clock.systemUTC(), new JdbcMonitorService(database), new FailureQuery(database), TargetPolicy.ALLOW_ALL)));
+    private final ResultRecorder recorder = new ResultRecorder(new JdbcRecordingStore(database, new DailyStatsRepository()));
 
     @AfterEach
     void closeDatabase() {

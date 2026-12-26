@@ -4,10 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.uptimemonitor.alert.AlertRepository;
 import com.uptimemonitor.check.CheckError;
-import com.uptimemonitor.check.CheckHistory;
-import com.uptimemonitor.check.CheckRepository;
 import com.uptimemonitor.check.CheckResult;
 import com.uptimemonitor.check.DailyStatsRepository;
 import com.uptimemonitor.db.Database;
@@ -15,7 +12,6 @@ import com.uptimemonitor.db.DatabaseException;
 import com.uptimemonitor.db.TestDatabase;
 import com.uptimemonitor.monitor.Monitor;
 import com.uptimemonitor.monitor.MonitorRepository;
-import com.uptimemonitor.monitor.MonitorStateRepository;
 import java.net.URI;
 import java.sql.ResultSet;
 import java.sql.Statement;
@@ -36,8 +32,7 @@ class ResultRecorderTest {
     private static final Instant START = Instant.parse("2026-12-26T10:00:00Z");
 
     private final Database database = TestDatabase.migrated();
-    private final ResultRecorder recorder = new ResultRecorder(database, new MonitorStateRepository(),
-            new CheckHistory(new CheckRepository(), new DailyStatsRepository()), new IncidentRepository(), new AlertRepository());
+    private final ResultRecorder recorder = new ResultRecorder(new JdbcRecordingStore(database, new DailyStatsRepository()));
     private final Monitor monitor = createMonitor(2);
 
     @AfterEach
