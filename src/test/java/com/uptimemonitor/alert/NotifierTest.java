@@ -60,7 +60,7 @@ class NotifierTest {
         notifier.sendDue();
 
         assertEquals(List.of(
-                "Shop is down\nSince: 26 Dec 2026, 10:00 UTC\nReason: dns error",
+                "Shop is down\nSince: 26 Dec 2026, 10:00 UTC\nReason: DNS error",
                 "Shop is working again\nDowntime: 1 h 5 min"), sent);
     }
 

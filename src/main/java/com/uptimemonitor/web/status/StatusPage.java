@@ -63,11 +63,12 @@ final class StatusPage {
         boolean down = !monitor.paused() && monitor.status() == MonitorStatus.DOWN;
         return """
                 <li class="monitor%s">
-                <div class="monitor-head"><h2>%s</h2>%s</div>
+                <div class="monitor-head"><h2><a href="/monitors/%d">%s</a></h2>%s</div>
                 %s
                 <p class="monitor-foot"><span>30 days ago</span><span>%s</span><span>Today</span></p>
                 </li>""".formatted(
                 down ? " monitor-down" : "",
+                monitor.id(),
                 Html.escape(monitor.name()),
                 StatusBadge.render(monitor.status(), monitor.paused()),
                 UptimeBars.render(monitor.uptime(), firstDay, lastDay),

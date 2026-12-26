@@ -1,5 +1,6 @@
 package com.uptimemonitor.alert;
 
+import com.uptimemonitor.text.Durations;
 import java.time.Duration;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -18,21 +19,11 @@ final class AlertMessage {
         return switch (alert.kind()) {
             case DOWN -> alert.monitorName() + " is down\n"
                     + "Since: " + TIME.format(alert.startedAt()) + "\n"
-                    + "Reason: " + alert.cause().name().toLowerCase(Locale.ROOT).replace('_', ' ');
+                    + "Reason: " + alert.cause().description();
             case RECOVERED -> alert.monitorName() + " is working again\n"
                     + alert.resolvedAt()
-                            .map(end -> "Downtime: " + format(Duration.between(alert.startedAt(), end)))
+                            .map(end -> "Downtime: " + Durations.format(Duration.between(alert.startedAt(), end)))
                             .orElse("");
         };
-    }
-
-    private static String format(Duration duration) {
-        if (duration.toMinutes() < 1) {
-            return duration.toSeconds() + " s";
-        }
-        if (duration.toHours() < 1) {
-            return duration.toMinutes() + " min";
-        }
-        return duration.toHours() + " h " + duration.toMinutesPart() + " min";
     }
 }

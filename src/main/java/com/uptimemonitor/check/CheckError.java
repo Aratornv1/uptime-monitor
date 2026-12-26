@@ -15,5 +15,18 @@ public enum CheckError {
     /** The host is in a private or reserved network, so no request was sent. */
     BLOCKED_ADDRESS,
     /** Any other network problem, such as a connection that was closed early. */
-    CONNECTION_ERROR
+    CONNECTION_ERROR;
+
+    /** A name for people, used in alerts and on the pages. */
+    public String description() {
+        return switch (this) {
+            case TIMEOUT -> "timeout";
+            case DNS_ERROR -> "DNS error";
+            case CONNECTION_REFUSED -> "connection refused";
+            case TLS_ERROR -> "TLS error";
+            case HTTP_STATUS -> "HTTP error status";
+            case BLOCKED_ADDRESS -> "blocked address";
+            case CONNECTION_ERROR -> "connection error";
+        };
+    }
 }

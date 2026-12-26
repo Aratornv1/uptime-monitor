@@ -43,6 +43,7 @@ src/main/java/com/uptimemonitor/
 ├── status/         data of the public pages
 ├── maintenance/    deletes old results
 ├── runtime/        repeated background jobs
+├── text/           formatting shared by pages and alerts
 └── web/            HTTP server, router, pages
 ```
 
