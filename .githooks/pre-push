@@ -1,0 +1,13 @@
+#!/bin/sh
+# Runs the same build and tests as CI before every push.
+# Enable once per clone: git config core.hooksPath .githooks
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+echo "pre-push: building and running tests..."
+if ! ./mvnw -q -B -ntp verify; then
+    echo "pre-push: push blocked, the build or a test failed." >&2
+    exit 1
+fi
+
+echo "pre-push: all checks passed."
