@@ -25,3 +25,11 @@ jobs:
           java-version: "25"
           cache: maven
       - run: ./mvnw -B -ntp verify
+
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t uptime-monitor .

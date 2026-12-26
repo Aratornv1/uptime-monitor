@@ -86,6 +86,18 @@ java -jar target\uptime-monitor.jar
 
 Then open <http://localhost:8080>.
 
+## Run everything in Docker
+
+This builds the image and starts the service together with its database:
+
+```powershell
+docker compose build
+docker compose run --rm --no-deps app hash-password   # first time only; put the line into .env
+docker compose up -d --wait
+```
+
+Then open <http://localhost:8080>. `docker compose stop` waits for running checks to finish.
+
 ## Common problems
 
 | Problem | Likely cause |
