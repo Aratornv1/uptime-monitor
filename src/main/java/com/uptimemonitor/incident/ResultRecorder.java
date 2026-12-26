@@ -8,8 +8,8 @@ import com.uptimemonitor.check.ResultListener;
 import com.uptimemonitor.db.Database;
 import com.uptimemonitor.incident.Transition.IncidentAction;
 import com.uptimemonitor.monitor.Monitor;
-import com.uptimemonitor.monitor.MonitorRepository;
-import com.uptimemonitor.monitor.MonitorRepository.LockedMonitor;
+import com.uptimemonitor.monitor.MonitorStateRepository;
+import com.uptimemonitor.monitor.MonitorStateRepository.LockedMonitor;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.sql.Connection;
@@ -24,13 +24,18 @@ public final class ResultRecorder implements ResultListener {
     private static final Logger LOG = System.getLogger(ResultRecorder.class.getName());
 
     private final Database database;
-    private final MonitorRepository monitors = new MonitorRepository();
-    private final CheckRepository checks = new CheckRepository();
-    private final IncidentRepository incidents = new IncidentRepository();
-    private final AlertRepository alerts = new AlertRepository();
+    private final MonitorStateRepository states;
+    private final CheckRepository checks;
+    private final IncidentRepository incidents;
+    private final AlertRepository alerts;
 
-    public ResultRecorder(Database database) {
+    public ResultRecorder(Database database, MonitorStateRepository states, CheckRepository checks,
+            IncidentRepository incidents, AlertRepository alerts) {
         this.database = database;
+        this.states = states;
+        this.checks = checks;
+        this.incidents = incidents;
+        this.alerts = alerts;
     }
 
     @Override
@@ -47,7 +52,7 @@ public final class ResultRecorder implements ResultListener {
 
     private IncidentAction record(Connection connection, long monitorId, CheckResult result) throws SQLException {
         // The lock makes parallel results of the same monitor wait for each other.
-        Optional<LockedMonitor> locked = monitors.lock(connection, monitorId);
+        Optional<LockedMonitor> locked = states.lock(connection, monitorId);
         if (locked.isEmpty()) {
             return IncidentAction.NONE; // The admin deleted the monitor during the check.
         }
@@ -55,24 +60,28 @@ public final class ResultRecorder implements ResultListener {
         checks.insert(connection, monitorId, result);
         Transition transition =
                 StatusRules.apply(locked.get().state(), result.success(), locked.get().failureThreshold());
-        monitors.updateState(connection, monitorId, transition.state());
+        states.update(connection, monitorId, transition.state());
 
         switch (transition.action()) {
-            case OPEN -> {
-                // The downtime started with the first failed check, not with the one that opened the incident.
-                Instant startedAt = checks.findOldestOfLatest(
-                        connection, monitorId, transition.state().consecutiveFailures()).orElse(result.checkedAt());
-                long id = incidents.open(connection, monitorId, startedAt, result.error().orElseThrow());
-                alerts.queue(connection, id, AlertKind.DOWN);
-            }
-            case CLOSE -> {
-                OptionalLong id = incidents.closeOpen(connection, monitorId, result.checkedAt());
-                if (id.isPresent()) {
-                    alerts.queue(connection, id.getAsLong(), AlertKind.RECOVERED);
-                }
-            }
+            case OPEN -> openIncident(connection, monitorId, result, transition.state().consecutiveFailures());
+            case CLOSE -> closeIncident(connection, monitorId, result);
             case NONE -> { }
         }
         return transition.action();
+    }
+
+    private void openIncident(Connection connection, long monitorId, CheckResult result, int failures)
+            throws SQLException {
+        // The downtime started with the first failed check, not with the one that opened the incident.
+        Instant startedAt = checks.findOldestOfLatest(connection, monitorId, failures).orElse(result.checkedAt());
+        long id = incidents.open(connection, monitorId, startedAt, result.error().orElseThrow());
+        alerts.queue(connection, id, AlertKind.DOWN);
+    }
+
+    private void closeIncident(Connection connection, long monitorId, CheckResult result) throws SQLException {
+        OptionalLong id = incidents.closeOpen(connection, monitorId, result.checkedAt());
+        if (id.isPresent()) {
+            alerts.queue(connection, id.getAsLong(), AlertKind.RECOVERED);
+        }
     }
 }
