@@ -1,0 +1,15 @@
+# Build output
+target/
+
+# Secrets
+.env
+
+# IDE and OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
