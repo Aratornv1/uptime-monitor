@@ -33,11 +33,11 @@ class ConfigTest {
 
     @Test
     void usesDefaultsForTheWebServer() {
-        assertEquals(new WebConfig("127.0.0.1", 8080), Config.from(environment).web());
+        assertEquals(new WebConfig("127.0.0.1", 8080, false), Config.from(environment).web());
 
         environment.put("HOST", "0.0.0.0");
         environment.put("PORT", "9000");
-        assertEquals(new WebConfig("0.0.0.0", 9000), Config.from(environment).web());
+        assertEquals(new WebConfig("0.0.0.0", 9000, false), Config.from(environment).web());
     }
 
     @ParameterizedTest

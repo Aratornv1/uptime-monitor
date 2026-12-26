@@ -38,7 +38,8 @@ public record Config(DatabaseConfig database, WebConfig web, AdminConfig admin, 
 
     private static WebConfig readWeb(Environment environment) {
         return new WebConfig(
-                environment.optional("HOST", "127.0.0.1"), environment.optionalInt("PORT", 8080, 1, 65_535));
+                environment.optional("HOST", "127.0.0.1"), environment.optionalInt("PORT", 8080, 1, 65_535),
+                environment.optionalBoolean("BEHIND_PROXY", false));
     }
 
     private static AdminConfig readAdmin(Environment environment) {

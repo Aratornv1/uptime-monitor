@@ -16,6 +16,10 @@ public record Request(
         return new Request(method, path, headers, parameters, body, clientAddress);
     }
 
+    Request withClientAddress(String address) {
+        return new Request(method, path, headers, pathParameters, body, address);
+    }
+
     /** @param name the name in lower case */
     public Optional<String> header(String name) {
         return Optional.ofNullable(headers.get(name));

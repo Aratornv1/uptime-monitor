@@ -1,0 +1,35 @@
+# Adds HTTPS for a server with a domain name. Use it together with compose.yaml:
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --wait
+services:
+  db:
+    # The database is reachable only by the application.
+    ports: !reset []
+    restart: unless-stopped
+
+  app:
+    # Only the proxy can reach the application.
+    ports: !reset []
+    environment:
+      BEHIND_PROXY: "true"
+      COOKIE_SECURE: "true"
+      ALLOW_PRIVATE_TARGETS: "false"
+
+  proxy:
+    image: caddy:2-alpine
+    depends_on:
+      - app
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:
