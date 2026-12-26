@@ -38,11 +38,14 @@ public final class MonitorRepository {
         }
     }
 
-    /** Saves the settings and returns {@code false} if the monitor does not exist. */
+    /**
+     * Saves the settings and returns {@code false} if the monitor does not exist. The next check is due
+     * immediately, so the admin sees the effect of the change.
+     */
     public boolean update(Connection connection, Monitor monitor) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 UPDATE monitors
-                SET name = ?, url = ?, interval_seconds = ?, timeout_seconds = ?, failure_threshold = ?
+                SET name = ?, url = ?, interval_seconds = ?, timeout_seconds = ?, failure_threshold = ?, next_check_at = now()
                 WHERE id = ?
                 """)) {
             setSettings(statement, monitor);
