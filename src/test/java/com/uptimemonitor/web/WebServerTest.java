@@ -5,8 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.uptimemonitor.check.DailyStatsRepository;
+import com.uptimemonitor.check.ResponseTimes;
 import com.uptimemonitor.db.Database;
 import com.uptimemonitor.db.TestDatabase;
+import com.uptimemonitor.incident.IncidentRepository;
+import com.uptimemonitor.status.DetailsQuery;
 import com.uptimemonitor.status.StatusQuery;
 import com.uptimemonitor.web.http.ErrorHandler;
 import com.uptimemonitor.web.http.Request;
@@ -33,7 +36,8 @@ class WebServerTest {
 
     private final Database database = TestDatabase.migrated();
     private final WebServer server = WebServer.start("127.0.0.1", 0,
-            Website.create(new PublicRoutes(new StatusQuery(database, new DailyStatsRepository()), Clock.systemUTC())));
+            Website.create(new PublicRoutes(new StatusQuery(database, new DailyStatsRepository()),
+                    new DetailsQuery(database, new ResponseTimes(), new IncidentRepository()), Clock.systemUTC())));
     private final HttpClient client = HttpClient.newHttpClient();
 
     @AfterEach

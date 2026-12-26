@@ -11,6 +11,7 @@ import com.uptimemonitor.check.CheckRepository;
 import com.uptimemonitor.check.CheckRuntime;
 import com.uptimemonitor.check.DailyStatsRepository;
 import com.uptimemonitor.check.DueMonitors;
+import com.uptimemonitor.check.ResponseTimes;
 import com.uptimemonitor.config.Config;
 import com.uptimemonitor.db.Database;
 import com.uptimemonitor.db.MigrationRunner;
@@ -23,6 +24,7 @@ import com.uptimemonitor.maintenance.CheckCleanup;
 import com.uptimemonitor.net.PublicOnlyPolicy;
 import com.uptimemonitor.net.TargetPolicy;
 import com.uptimemonitor.runtime.PeriodicTask;
+import com.uptimemonitor.status.DetailsQuery;
 import com.uptimemonitor.status.StatusQuery;
 import com.uptimemonitor.web.HealthRoutes;
 import com.uptimemonitor.web.PublicRoutes;
@@ -77,7 +79,8 @@ final class Service {
         Clock clock = Clock.systemUTC();
         Handler website = Website.create(
                 new HealthRoutes(database::isAvailable),
-                new PublicRoutes(new StatusQuery(database, dailyStats), clock),
+                new PublicRoutes(new StatusQuery(database, dailyStats),
+                        new DetailsQuery(database, new ResponseTimes(), new IncidentRepository()), clock),
                 new AdminRoutes(config.admin(), clock, database, new MonitorRepository(), policy));
         return config.web().behindProxy() ? new BehindProxy(website) : website;
     }
