@@ -1,10 +1,8 @@
 package com.uptimemonitor.web.admin;
 
 import com.uptimemonitor.auth.Session;
-import com.uptimemonitor.db.Database;
 import com.uptimemonitor.monitor.Monitor;
-import com.uptimemonitor.monitor.MonitorRepository;
-import com.uptimemonitor.monitor.MonitorSchedule;
+import com.uptimemonitor.monitor.MonitorService;
 import com.uptimemonitor.web.http.HttpException;
 import com.uptimemonitor.web.http.Request;
 import com.uptimemonitor.web.http.Response;
@@ -12,37 +10,32 @@ import com.uptimemonitor.web.http.Response;
 /** Stops, restarts, and removes monitors. */
 final class LifecycleController {
 
-    private final Database database;
-    private final MonitorRepository monitors;
-    private final MonitorSchedule schedule;
+    private final MonitorService monitors;
 
-    LifecycleController(Database database, MonitorRepository monitors, MonitorSchedule schedule) {
-        this.database = database;
+    LifecycleController(MonitorService monitors) {
         this.monitors = monitors;
-        this.schedule = schedule;
     }
 
     Response pause(Request request, Session session) {
         long id = request.idParameter("id");
-        return done(database.withConnection(connection -> schedule.pause(connection, id)));
+        return done(monitors.pause(id));
     }
 
     Response resume(Request request, Session session) {
         long id = request.idParameter("id");
-        return done(database.withConnection(connection -> schedule.resume(connection, id)));
+        return done(monitors.resume(id));
     }
 
     /** Deleting cannot be undone, so it has its own page with a question. */
     Response confirmDelete(Request request, Session session) {
         long id = request.idParameter("id");
-        Monitor monitor = database.withConnection(connection -> monitors.find(connection, id))
-                .orElseThrow(HttpException::notFound);
+        Monitor monitor = monitors.find(id).orElseThrow(HttpException::notFound);
         return Response.html(200, DeletePage.render(monitor, session));
     }
 
     Response delete(Request request, Session session) {
         long id = request.idParameter("id");
-        return done(database.withConnection(connection -> monitors.delete(connection, id)));
+        return done(monitors.delete(id));
     }
 
     private static Response done(boolean found) {

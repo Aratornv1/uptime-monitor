@@ -57,7 +57,8 @@ The code follows the SOLID principles:
 - **Open for extension.** New behavior is a new class. For example, the scheduler works with any `DueMonitors`, so the console mode and the database mode share it.
 - **Replaceable implementations.** Every implementation keeps the promises of its interface, so tests can replace `Checker` with a simple lambda.
 - **Small interfaces.** `Checker`, `DueMonitors`, and `ResultListener` have one method each.
-- **Dependencies come from outside.** Classes receive their dependencies through constructors. Only `Service` creates and connects them. This is dependency injection without a framework.
+- **Dependencies come from outside.** Classes receive their dependencies through constructors. Only `Service` and its modules (`CheckModule`, `AlertModule`, `WebModule`) create and connect them. This is dependency injection without a framework.
+- **Business logic does not see JDBC.** `ResultRecorder` works with `RecordingStore`, `Notifier` with `AlertQueue`, and the admin pages with `MonitorService`. The database versions of these interfaces are separate classes. Read-only page queries use SQL directly, because they have no logic of their own.
 
 ## The life of a check
 

@@ -8,8 +8,10 @@ import com.uptimemonitor.auth.PasswordHash;
 import com.uptimemonitor.config.AdminConfig;
 import com.uptimemonitor.db.Database;
 import com.uptimemonitor.db.TestDatabase;
+import com.uptimemonitor.monitor.JdbcMonitorService;
 import com.uptimemonitor.monitor.MonitorRepository;
 import com.uptimemonitor.net.TargetPolicy;
+import com.uptimemonitor.status.FailureQuery;
 import com.uptimemonitor.web.Website;
 import com.uptimemonitor.web.http.Response;
 import java.time.Clock;
@@ -23,7 +25,7 @@ class LoginTest {
 
     private final Database database = TestDatabase.migrated();
     private final Browser browser = new Browser(Website.create(new AdminRoutes(
-            new AdminConfig(PASSWORD, true), Clock.systemUTC(), database, new MonitorRepository(), TargetPolicy.ALLOW_ALL)));
+            new AdminConfig(PASSWORD, true), Clock.systemUTC(), new JdbcMonitorService(database), new FailureQuery(database), TargetPolicy.ALLOW_ALL)));
 
     @AfterEach
     void closeDatabase() {
