@@ -1,8 +1,10 @@
 package com.uptimemonitor;
 
 import com.uptimemonitor.alert.AlertRepository;
+import com.uptimemonitor.check.CheckHistory;
 import com.uptimemonitor.check.CheckRepository;
 import com.uptimemonitor.check.CheckRuntime;
+import com.uptimemonitor.check.DailyStatsRepository;
 import com.uptimemonitor.check.DueMonitors;
 import com.uptimemonitor.config.Config;
 import com.uptimemonitor.db.Database;
@@ -11,6 +13,7 @@ import com.uptimemonitor.incident.IncidentRepository;
 import com.uptimemonitor.incident.ResultRecorder;
 import com.uptimemonitor.monitor.MonitorSchedule;
 import com.uptimemonitor.monitor.MonitorStateRepository;
+import com.uptimemonitor.status.StatusQuery;
 import com.uptimemonitor.web.WebRoutes;
 import com.uptimemonitor.web.http.WebServer;
 import java.lang.System.Logger;
@@ -28,13 +31,14 @@ final class Service {
         Database database = Database.open(config.database());
         new MigrationRunner(database).run();
 
+        DailyStatsRepository dailyStats = new DailyStatsRepository();
         MonitorSchedule schedule = new MonitorSchedule();
         DueMonitors dueMonitors =
                 limit -> database.withConnection(connection -> schedule.claimDue(connection, limit));
         ResultRecorder recorder = new ResultRecorder(database, new MonitorStateRepository(),
-                new CheckRepository(), new IncidentRepository(), new AlertRepository());
+                new CheckHistory(new CheckRepository(), dailyStats), new IncidentRepository(), new AlertRepository());
 
-        WebServer web = WebServer.start(config.web().host(), config.web().port(), WebRoutes.create());
+        WebServer web = WebServer.start(config.web().host(), config.web().port(), WebRoutes.create(new StatusQuery(database, dailyStats)));
         CheckRuntime.start(dueMonitors, recorder, web::close, database::close);
         LOG.log(Level.INFO, "The service is running on http://" + config.web().host() + ":" + web.port());
     }

@@ -6,8 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.uptimemonitor.alert.AlertRepository;
 import com.uptimemonitor.check.CheckError;
+import com.uptimemonitor.check.CheckHistory;
 import com.uptimemonitor.check.CheckRepository;
 import com.uptimemonitor.check.CheckResult;
+import com.uptimemonitor.check.DailyStatsRepository;
 import com.uptimemonitor.db.Database;
 import com.uptimemonitor.db.DatabaseException;
 import com.uptimemonitor.db.TestDatabase;
@@ -35,7 +37,7 @@ class ResultRecorderTest {
 
     private final Database database = TestDatabase.migrated();
     private final ResultRecorder recorder = new ResultRecorder(database, new MonitorStateRepository(),
-            new CheckRepository(), new IncidentRepository(), new AlertRepository());
+            new CheckHistory(new CheckRepository(), new DailyStatsRepository()), new IncidentRepository(), new AlertRepository());
     private final Monitor monitor = createMonitor(2);
 
     @AfterEach
@@ -84,6 +86,7 @@ class ResultRecorderTest {
         assertThrows(DatabaseException.class, () -> fail(60));
 
         assertEquals("1", query("SELECT count(*) FROM checks"));
+        assertEquals("1", query("SELECT total FROM daily_stats"));
         assertEquals("PENDING 1", state());
         assertEquals(List.of(), incidents());
     }

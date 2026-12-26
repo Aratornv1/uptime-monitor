@@ -29,7 +29,7 @@ class MigrationRunnerTest {
     @Test
     void createsAllTablesOnce() {
         assertEquals(Migrations.FILES.size(), new MigrationRunner(database).run());
-        assertEquals(List.of("alerts", "checks", "incidents", "monitors", "schema_migrations"), tables());
+        assertEquals(List.of("alerts", "checks", "daily_stats", "incidents", "monitors", "schema_migrations"), tables());
 
         assertEquals(0, new MigrationRunner(database).run());
     }

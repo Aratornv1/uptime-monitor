@@ -22,6 +22,7 @@ public final class Page {
                 <title>%s</title>
                 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
                 <link rel="stylesheet" href="/static/base.css">
+                <link rel="stylesheet" href="/static/status.css">
                 </head>
                 <body>
                 <a class="skip-link" href="#main">Skip to content</a>
