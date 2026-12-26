@@ -38,6 +38,11 @@ src/main/java/com/uptimemonitor/
 ├── check/          scheduler, HTTP checker, check results
 ├── incident/       status rules, incidents, result recorder
 ├── alert/          alert outbox, Telegram
+├── auth/           password hash, sessions, login limit
+├── net/            which addresses may be checked
+├── status/         data of the public pages
+├── maintenance/    deletes old results
+├── runtime/        repeated background jobs
 └── web/            HTTP server, router, pages
 ```
 

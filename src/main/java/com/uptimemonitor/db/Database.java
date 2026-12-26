@@ -20,6 +20,8 @@ public final class Database implements AutoCloseable {
     private static final int MAX_CONNECTIONS = 10;
     private static final Duration CONNECTION_TIMEOUT = Duration.ofSeconds(10);
 
+    private static final Duration VALIDATION_TIMEOUT = Duration.ofSeconds(2);
+
     private final HikariDataSource dataSource;
 
     private Database(HikariDataSource dataSource) {
@@ -75,6 +77,15 @@ public final class Database implements AutoCloseable {
             throw e;
         } finally {
             connection.setAutoCommit(true);
+        }
+    }
+
+    /** Returns whether the database answers. */
+    public boolean isAvailable() {
+        try (Connection connection = dataSource.getConnection()) {
+            return connection.isValid((int) VALIDATION_TIMEOUT.toSeconds());
+        } catch (SQLException e) {
+            return false;
         }
     }
 

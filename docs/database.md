@@ -165,4 +165,4 @@ Days without checks are not returned. The page must show them as "no data", not 
 
 ## Data retention
 
-A monitor with a 60-second interval creates 1,440 rows a day. Twenty monitors create 864,000 rows in 30 days. A daily job deletes checks older than 35 days, in batches of 5,000 rows to keep each transaction short. Incidents are kept.
+A monitor with a 60-second interval creates 1,440 rows a day. Twenty monitors create 864,000 rows in 30 days. A daily job deletes checks older than 35 days, in batches of 5,000 rows to keep each transaction short. A small block range index on `checked_at` helps it find them. Incidents and daily numbers are kept.
