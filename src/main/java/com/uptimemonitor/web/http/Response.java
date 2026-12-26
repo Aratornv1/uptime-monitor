@@ -21,6 +21,11 @@ public record Response(int status, Map<String, String> headers, byte[] body) {
                 text.getBytes(StandardCharsets.UTF_8));
     }
 
+    /** Sends the browser to another page. After a form, this also prevents a second submission. */
+    public static Response redirect(String location) {
+        return new Response(303, Map.of("Location", location), new byte[0]);
+    }
+
     public Response withHeader(String name, String value) {
         Map<String, String> changed = new HashMap<>(headers);
         changed.put(name, value);

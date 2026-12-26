@@ -1,12 +1,13 @@
 package com.uptimemonitor;
 
+import com.uptimemonitor.auth.HashPasswordCommand;
 import com.uptimemonitor.config.Config;
 import com.uptimemonitor.config.ConfigException;
 import com.uptimemonitor.console.ConsoleMode;
 import com.uptimemonitor.db.DatabaseException;
 import java.io.UncheckedIOException;
 
-/** Starts the service, or the console mode if the arguments contain URLs. */
+/** Starts the service. Arguments select another mode: {@code hash-password} or a list of URLs. */
 public final class App {
 
     static {
@@ -21,6 +22,8 @@ public final class App {
         try {
             if (args.length == 0) {
                 Service.start(Config.from(System.getenv()));
+            } else if (args[0].equals(HashPasswordCommand.NAME)) {
+                HashPasswordCommand.run();
             } else {
                 ConsoleMode.start(args);
             }

@@ -14,10 +14,12 @@ import com.uptimemonitor.incident.ResultRecorder;
 import com.uptimemonitor.monitor.MonitorSchedule;
 import com.uptimemonitor.monitor.MonitorStateRepository;
 import com.uptimemonitor.status.StatusQuery;
-import com.uptimemonitor.web.WebRoutes;
+import com.uptimemonitor.web.PublicRoutes;
+import com.uptimemonitor.web.Website;
 import com.uptimemonitor.web.http.WebServer;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
+import java.time.Clock;
 
 /** Creates the parts of the service and connects them. Other classes receive what they need. */
 final class Service {
@@ -38,7 +40,8 @@ final class Service {
         ResultRecorder recorder = new ResultRecorder(database, new MonitorStateRepository(),
                 new CheckHistory(new CheckRepository(), dailyStats), new IncidentRepository(), new AlertRepository());
 
-        WebServer web = WebServer.start(config.web().host(), config.web().port(), WebRoutes.create(new StatusQuery(database, dailyStats)));
+        WebServer web = WebServer.start(config.web().host(), config.web().port(), Website.create(
+                new PublicRoutes(new StatusQuery(database, dailyStats), Clock.systemUTC())));
         CheckRuntime.start(dueMonitors, recorder, web::close, database::close);
         LOG.log(Level.INFO, "The service is running on http://" + config.web().host() + ":" + web.port());
     }

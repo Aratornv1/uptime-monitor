@@ -18,6 +18,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.time.Clock;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,7 +28,7 @@ class WebServerTest {
 
     private final Database database = TestDatabase.migrated();
     private final WebServer server = WebServer.start("127.0.0.1", 0,
-            WebRoutes.create(new StatusQuery(database, new DailyStatsRepository())));
+            Website.create(new PublicRoutes(new StatusQuery(database, new DailyStatsRepository()), Clock.systemUTC())));
     private final HttpClient client = HttpClient.newHttpClient();
 
     @AfterEach
@@ -102,6 +103,14 @@ class WebServerTest {
             assertTrue(response.headers().firstValue("Content-Security-Policy").orElse("").contains("default-src 'none'"));
             assertEquals("nosniff", response.headers().firstValue("X-Content-Type-Options").orElse(""));
         }
+    }
+
+    @Test
+    void rejectsALargeBody() throws Exception {
+        URI uri = URI.create("http://127.0.0.1:" + server.port() + "/");
+        HttpRequest request = HttpRequest.newBuilder(uri).POST(BodyPublishers.ofByteArray(new byte[16 * 1024 + 1])).build();
+
+        assertEquals(413, client.send(request, BodyHandlers.ofString()).statusCode());
     }
 
     @Test
