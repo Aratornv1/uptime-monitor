@@ -65,14 +65,22 @@ final class Service {
 
         WebServer web = WebServer.start(config.web().host(), config.web().port(),
                 createWebsite(config, database, dailyStats, policy));
-        Notifier notifier = new Notifier(database, new Outbox(), createSender(config));
+        AlertSender sender = createSender(config);
+        Notifier notifier = new Notifier(database, new Outbox(), sender);
         PeriodicTask alerts = PeriodicTask.start("notifier", Duration.ZERO, Duration.ofSeconds(5), notifier::sendDue);
         CheckCleanup cleanup = new CheckCleanup(database, Clock.systemUTC());
         PeriodicTask dailyCleanup =
                 PeriodicTask.start("cleanup", Duration.ofMinutes(1), Duration.ofDays(1), cleanup::run);
         CheckRuntime.start(dueMonitors, new FailureLog(recorder), policy,
-                web::close, alerts::close, dailyCleanup::close, database::close);
+                web::close, alerts::close, () -> close(sender), dailyCleanup::close, database::close);
         LOG.log(Level.INFO, "The service is running on http://" + config.web().host() + ":" + web.port());
+    }
+
+    /** Some senders hold network connections. */
+    private static void close(AlertSender sender) {
+        if (sender instanceof TelegramSender telegram) {
+            telegram.close();
+        }
     }
 
     private static Handler createWebsite(Config config, Database database, DailyStatsRepository dailyStats,

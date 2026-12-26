@@ -1,6 +1,8 @@
 services:
   db:
     image: postgres:18-alpine
+    # The application needs only a few connections and little data fits in the database.
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=20"]
     environment:
       POSTGRES_DB: uptime
       POSTGRES_USER: ${DATABASE_USER:?Set DATABASE_USER in .env}
@@ -34,6 +36,11 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     restart: unless-stopped
+    # Old log files are removed, so failed checks cannot fill the disk.
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
     # Running checks may need 25 seconds to finish.
     stop_grace_period: 40s
 
