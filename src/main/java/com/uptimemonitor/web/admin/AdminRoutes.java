@@ -6,7 +6,6 @@ import com.uptimemonitor.auth.SessionStore;
 import com.uptimemonitor.config.AdminConfig;
 import com.uptimemonitor.db.Database;
 import com.uptimemonitor.monitor.MonitorRepository;
-import com.uptimemonitor.web.http.Response;
 import com.uptimemonitor.web.http.Router;
 import com.uptimemonitor.web.http.Routes;
 import java.time.Clock;
@@ -16,8 +15,7 @@ public final class AdminRoutes implements Routes {
 
     private final AdminGuard guard;
     private final LoginController login;
-    private final Database database;
-    private final MonitorRepository monitors;
+    private final MonitorController controller;
 
     public AdminRoutes(AdminConfig config, Clock clock, Database database, MonitorRepository monitors) {
         SessionStore sessions = new SessionStore(clock);
@@ -25,8 +23,7 @@ public final class AdminRoutes implements Routes {
         this.guard = new AdminGuard(sessions, cookie);
         this.login = new LoginController(
                 new Authenticator(config.passwordHash(), new LoginLimiter(clock), sessions), sessions, cookie);
-        this.database = database;
-        this.monitors = monitors;
+        this.controller = new MonitorController(database, monitors);
     }
 
     @Override
@@ -34,7 +31,10 @@ public final class AdminRoutes implements Routes {
         router.get("/login", login::showForm)
                 .post("/login", login::logIn)
                 .post("/logout", guard.protect(login::logOut))
-                .get("/admin", guard.protect((_, session) -> Response.html(200,
-                        MonitorListPage.render(database.withConnection(monitors::findAll), session))));
+                .get("/admin", guard.protect(controller::list))
+                .get("/admin/monitors/new", guard.protect(controller::showNewForm))
+                .post("/admin/monitors", guard.protect(controller::create))
+                .get("/admin/monitors/{id}/edit", guard.protect(controller::showEditForm))
+                .post("/admin/monitors/{id}", guard.protect(controller::update));
     }
 }
