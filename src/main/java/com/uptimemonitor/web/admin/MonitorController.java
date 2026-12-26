@@ -4,6 +4,7 @@ import com.uptimemonitor.auth.Session;
 import com.uptimemonitor.db.Database;
 import com.uptimemonitor.monitor.Monitor;
 import com.uptimemonitor.monitor.MonitorRepository;
+import com.uptimemonitor.monitor.MonitorSchedule;
 import com.uptimemonitor.web.admin.MonitorFormValidator.Result;
 import com.uptimemonitor.web.http.HttpException;
 import com.uptimemonitor.web.http.Request;
@@ -20,15 +21,19 @@ final class MonitorController {
     private final Database database;
     private final MonitorRepository monitors;
     private final MonitorFormValidator validator;
+    private final MonitorSchedule schedule;
 
-    MonitorController(Database database, MonitorRepository monitors, MonitorFormValidator validator) {
+    MonitorController(Database database, MonitorRepository monitors, MonitorSchedule schedule,
+            MonitorFormValidator validator) {
         this.database = database;
         this.monitors = monitors;
+        this.schedule = schedule;
         this.validator = validator;
     }
 
     Response list(Request request, Session session) {
-        return Response.html(200, MonitorListPage.render(database.withConnection(monitors::findAll), session));
+        return Response.html(200, database.withConnection(connection -> MonitorListPage.render(
+                monitors.findAll(connection), schedule.findPausedIds(connection), session)));
     }
 
     Response showNewForm(Request request, Session session) {

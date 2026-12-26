@@ -92,6 +92,25 @@ class MonitorAdminTest {
     }
 
     @Test
+    void pausesResumesAndDeletesAMonitor() {
+        browser.get("/admin/monitors/new");
+        browser.post("/admin/monitors", fields("Example", "https://example.com", "60"));
+        String path = "/admin/monitors/" + all().getFirst().id();
+
+        assertEquals(303, browser.post(path + "/pause", Map.of()).status());
+        assertTrue(Browser.text(browser.get("/admin")).contains("Paused."));
+        assertEquals(303, browser.post(path + "/resume", Map.of()).status());
+        assertTrue(!Browser.text(browser.get("/admin")).contains("Paused."));
+
+        assertTrue(Browser.text(browser.get(path + "/delete")).contains("cannot be undone"));
+        assertEquals(1, all().size());
+        assertEquals(403, browser.post(path + "/delete", Map.of("csrf_token", "guess")).status());
+        assertEquals(303, browser.post(path + "/delete", Map.of()).status());
+        assertEquals(List.of(), all());
+        assertEquals(404, browser.post(path + "/pause", Map.of()).status());
+    }
+
+    @Test
     void rejectsAFormWithoutTheCorrectToken() {
         browser.get("/admin/monitors/new");
         Map<String, String> forged = new HashMap<>(fields("Example", "https://example.com", "60"));

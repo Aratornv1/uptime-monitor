@@ -6,6 +6,7 @@ import com.uptimemonitor.auth.SessionStore;
 import com.uptimemonitor.config.AdminConfig;
 import com.uptimemonitor.db.Database;
 import com.uptimemonitor.monitor.MonitorRepository;
+import com.uptimemonitor.monitor.MonitorSchedule;
 import com.uptimemonitor.net.TargetPolicy;
 import com.uptimemonitor.web.http.Router;
 import com.uptimemonitor.web.http.Routes;
@@ -17,6 +18,7 @@ public final class AdminRoutes implements Routes {
     private final AdminGuard guard;
     private final LoginController login;
     private final MonitorController controller;
+    private final LifecycleController lifecycle;
 
     public AdminRoutes(AdminConfig config, Clock clock, Database database, MonitorRepository monitors,
             TargetPolicy policy) {
@@ -25,7 +27,9 @@ public final class AdminRoutes implements Routes {
         this.guard = new AdminGuard(sessions, cookie);
         this.login = new LoginController(
                 new Authenticator(config.passwordHash(), new LoginLimiter(clock), sessions), sessions, cookie);
-        this.controller = new MonitorController(database, monitors, new MonitorFormValidator(policy));
+        MonitorSchedule schedule = new MonitorSchedule();
+        this.controller = new MonitorController(database, monitors, schedule, new MonitorFormValidator(policy));
+        this.lifecycle = new LifecycleController(database, monitors, schedule);
     }
 
     @Override
@@ -37,6 +41,10 @@ public final class AdminRoutes implements Routes {
                 .get("/admin/monitors/new", guard.protect(controller::showNewForm))
                 .post("/admin/monitors", guard.protect(controller::create))
                 .get("/admin/monitors/{id}/edit", guard.protect(controller::showEditForm))
-                .post("/admin/monitors/{id}", guard.protect(controller::update));
+                .post("/admin/monitors/{id}", guard.protect(controller::update))
+                .post("/admin/monitors/{id}/pause", guard.protect(lifecycle::pause))
+                .post("/admin/monitors/{id}/resume", guard.protect(lifecycle::resume))
+                .get("/admin/monitors/{id}/delete", guard.protect(lifecycle::confirmDelete))
+                .post("/admin/monitors/{id}/delete", guard.protect(lifecycle::delete));
     }
 }

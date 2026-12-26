@@ -54,6 +54,11 @@
 }
 .button-plain:hover { color: var(--text); }
 
+.actions { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; margin-top: 0.5rem; }
+.actions .button-plain { font-weight: 400; }
+.danger, .danger:hover { color: var(--down); }
+.button-danger, .button-danger:hover { background: var(--down); }
+
 .admin-list { margin: 2rem 0 0; padding: 0; border-top: 1px solid var(--border); list-style: none; }
 .admin-list li { padding: 1.25rem 0; border-bottom: 1px solid var(--border); }
 .admin-list h2 { margin: 0; font: 600 1.125rem/1.4 var(--display); overflow-wrap: anywhere; }
