@@ -5,28 +5,53 @@ import com.uptimemonitor.check.CheckResult;
 import com.uptimemonitor.check.CheckScheduler;
 import com.uptimemonitor.check.HttpChecker;
 import com.uptimemonitor.check.InMemoryDueMonitors;
+import com.uptimemonitor.config.Config;
+import com.uptimemonitor.config.ConfigException;
+import com.uptimemonitor.db.Database;
+import com.uptimemonitor.db.DatabaseException;
+import com.uptimemonitor.db.MigrationRunner;
 import com.uptimemonitor.monitor.Monitor;
 import java.net.URI;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Starts the service. For now, it checks the URLs from the command line and prints the results. */
+/**
+ * Starts the service. With URLs as arguments, it only checks them and prints the results, without a
+ * database.
+ */
 public final class App {
 
     private App() {
     }
 
     public static void main(String[] args) {
-        List<Monitor> monitors;
+        // The default format depends on the language of the computer and uses two lines.
+        System.setProperty("java.util.logging.SimpleFormatter.format", "%1$tFT%1$tT%1$tz %4$s %3$s: %5$s%6$s%n");
         try {
-            monitors = parseMonitors(args);
-        } catch (IllegalArgumentException e) {
+            if (args.length == 0) {
+                runService();
+            } else {
+                checkFromCommandLine(parseMonitors(args));
+            }
+        } catch (ConfigException | IllegalArgumentException e) {
             System.err.println(e.getMessage());
             System.exit(2);
-            return;
+        } catch (DatabaseException e) {
+            System.err.println(e.getMessage());
+            System.exit(1);
         }
+    }
 
+    private static void runService() {
+        Config config = Config.from(System.getenv());
+        try (Database database = Database.open(config)) {
+            int applied = new MigrationRunner(database).run();
+            System.out.println("The database is ready. New migrations: " + applied);
+        }
+    }
+
+    private static void checkFromCommandLine(List<Monitor> monitors) {
         Clock clock = Clock.systemUTC();
         HttpChecker checker = new HttpChecker(clock);
         CheckScheduler scheduler = new CheckScheduler(
@@ -45,9 +70,6 @@ public final class App {
     }
 
     static List<Monitor> parseMonitors(String[] urls) {
-        if (urls.length == 0) {
-            throw new IllegalArgumentException("Usage: java -jar uptime-monitor.jar <url> [<url> ...]");
-        }
         List<Monitor> monitors = new ArrayList<>();
         for (String url : urls) {
             try {

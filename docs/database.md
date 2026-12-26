@@ -110,9 +110,7 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 ### Claim monitors that are due
 
 ```sql
-UPDATE monitors
-SET next_check_at = now() + make_interval(secs => interval_seconds)
-WHERE id IN (
+WITH due AS MATERIALIZED (
     SELECT id
     FROM monitors
     WHERE NOT paused AND next_check_at <= now()
@@ -120,10 +118,14 @@ WHERE id IN (
     LIMIT ?
     FOR UPDATE SKIP LOCKED
 )
-RETURNING id, name, url, timeout_seconds;
+UPDATE monitors
+SET next_check_at = now() + make_interval(secs => interval_seconds)
+FROM due
+WHERE monitors.id = due.id
+RETURNING monitors.*;
 ```
 
-`SKIP LOCKED` ignores rows that another worker is already claiming. If the service crashes after claiming a monitor, one check is lost and the next one runs at the normal time.
+`SKIP LOCKED` ignores rows that another worker is already claiming. `MATERIALIZED` makes PostgreSQL run the inner query only once, so the limit is always respected. If the service crashes after claiming a monitor, one check is lost and the next one runs at the normal time.
 
 ### Calculate uptime for each day
 
@@ -141,6 +143,7 @@ Days without checks are not returned. The page must show them as "no data", not 
 ## Migrations
 
 - Files are stored in `src/main/resources/db/migration` with names such as `001_create_monitors.sql`.
+- `Migrations.java` lists the files, because Java cannot list the contents of a jar in a simple way. A test checks that no file is missing from the list.
 - They run in order when the service starts, each in its own transaction.
 - A migration that has been merged is never edited. A new file fixes the mistake.
 - The runner takes a PostgreSQL advisory lock, so two copies of the service cannot migrate at the same time.

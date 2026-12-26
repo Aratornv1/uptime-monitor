@@ -70,7 +70,7 @@ Get-Content .env | Where-Object { $_ -match '^\w+=' } | ForEach-Object {
 ## Run the project
 
 ```powershell
-docker compose up -d db
+docker compose up -d --wait db
 .\mvnw.cmd verify
 java -jar target\uptime-monitor.jar
 ```
