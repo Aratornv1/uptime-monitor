@@ -18,7 +18,9 @@ final class StaticFiles implements Handler {
 
     private static final Map<String, String> CONTENT_TYPES = Map.of(
             "base.css", "text/css; charset=utf-8",
-            "favicon.svg", "image/svg+xml");
+            "status.css", "text/css; charset=utf-8",
+            "favicon.svg", "image/svg+xml",
+            "bricolage-grotesque.woff2", "font/woff2");
 
     private final Map<String, Response> files = new HashMap<>();
 

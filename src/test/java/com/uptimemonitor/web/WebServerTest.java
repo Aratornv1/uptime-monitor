@@ -4,6 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.uptimemonitor.check.DailyStatsRepository;
+import com.uptimemonitor.db.Database;
+import com.uptimemonitor.db.TestDatabase;
+import com.uptimemonitor.status.StatusQuery;
 import com.uptimemonitor.web.http.ErrorHandler;
 import com.uptimemonitor.web.http.Router;
 import com.uptimemonitor.web.http.WebServer;
@@ -21,13 +25,24 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class WebServerTest {
 
-    private final WebServer server = WebServer.start("127.0.0.1", 0, WebRoutes.create());
+    private final Database database = TestDatabase.migrated();
+    private final WebServer server = WebServer.start("127.0.0.1", 0,
+            WebRoutes.create(new StatusQuery(database, new DailyStatsRepository())));
     private final HttpClient client = HttpClient.newHttpClient();
 
     @AfterEach
     void stop() {
         client.close();
         server.close();
+        database.close();
+    }
+
+    @Test
+    void showsTheStatusPage() throws Exception {
+        HttpResponse<String> response = send("GET", "/");
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("No sites are monitored yet"));
     }
 
     @Test

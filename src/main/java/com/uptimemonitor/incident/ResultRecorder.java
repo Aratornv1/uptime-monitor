@@ -2,7 +2,7 @@ package com.uptimemonitor.incident;
 
 import com.uptimemonitor.alert.AlertKind;
 import com.uptimemonitor.alert.AlertRepository;
-import com.uptimemonitor.check.CheckRepository;
+import com.uptimemonitor.check.CheckHistory;
 import com.uptimemonitor.check.CheckResult;
 import com.uptimemonitor.check.ResultListener;
 import com.uptimemonitor.db.Database;
@@ -25,15 +25,15 @@ public final class ResultRecorder implements ResultListener {
 
     private final Database database;
     private final MonitorStateRepository states;
-    private final CheckRepository checks;
+    private final CheckHistory history;
     private final IncidentRepository incidents;
     private final AlertRepository alerts;
 
-    public ResultRecorder(Database database, MonitorStateRepository states, CheckRepository checks,
+    public ResultRecorder(Database database, MonitorStateRepository states, CheckHistory history,
             IncidentRepository incidents, AlertRepository alerts) {
         this.database = database;
         this.states = states;
-        this.checks = checks;
+        this.history = history;
         this.incidents = incidents;
         this.alerts = alerts;
     }
@@ -57,7 +57,7 @@ public final class ResultRecorder implements ResultListener {
             return IncidentAction.NONE; // The admin deleted the monitor during the check.
         }
 
-        checks.insert(connection, monitorId, result);
+        history.save(connection, monitorId, result);
         Transition transition =
                 StatusRules.apply(locked.get().state(), result.success(), locked.get().failureThreshold());
         states.update(connection, monitorId, transition.state());
@@ -73,7 +73,7 @@ public final class ResultRecorder implements ResultListener {
     private void openIncident(Connection connection, long monitorId, CheckResult result, int failures)
             throws SQLException {
         // The downtime started with the first failed check, not with the one that opened the incident.
-        Instant startedAt = checks.findOldestOfLatest(connection, monitorId, failures).orElse(result.checkedAt());
+        Instant startedAt = history.startOfFailures(connection, monitorId, failures, result);
         long id = incidents.open(connection, monitorId, startedAt, result.error().orElseThrow());
         alerts.queue(connection, id, AlertKind.DOWN);
     }

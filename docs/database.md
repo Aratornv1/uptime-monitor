@@ -6,6 +6,7 @@ The service uses PostgreSQL 18. All times are stored as `timestamptz` and handle
 erDiagram
     monitors ||--o{ checks : has
     monitors ||--o{ incidents : has
+    monitors ||--o{ daily_stats : has
     incidents ||--|{ alerts : triggers
 ```
 
@@ -93,6 +94,22 @@ CREATE INDEX alerts_unsent_idx ON alerts (next_attempt_at) WHERE sent_at IS NULL
 
 After a failed attempt, the delay doubles: 10 seconds, 20 seconds, 40 seconds, and so on, up to one hour.
 
+### `daily_stats`
+
+The number of checks for each monitor and day in UTC. It is updated in the same transaction that saves a check.
+
+```sql
+CREATE TABLE daily_stats (
+    monitor_id bigint  NOT NULL REFERENCES monitors (id) ON DELETE CASCADE,
+    day        date    NOT NULL,
+    total      integer NOT NULL CHECK (total > 0),
+    successful integer NOT NULL CHECK (successful BETWEEN 0 AND total),
+    PRIMARY KEY (monitor_id, day)
+);
+```
+
+This table repeats information from `checks` on purpose. Counting 30 days of checks for 20 monitors reads 864,000 rows on every visit to the status page. With `daily_stats`, the page reads 600.
+
 ### `schema_migrations`
 
 The migration runner creates this table to remember which files it has applied.
@@ -130,12 +147,10 @@ RETURNING monitors.*;
 ### Calculate uptime for each day
 
 ```sql
-SELECT (checked_at AT TIME ZONE 'UTC')::date                      AS day,
-       round(100.0 * count(*) FILTER (WHERE success) / count(*), 2) AS uptime_percent
-FROM checks
-WHERE monitor_id = ? AND checked_at >= now() - interval '30 days'
-GROUP BY day
-ORDER BY day;
+SELECT monitor_id, day, total, successful
+FROM daily_stats
+WHERE day >= ?
+ORDER BY monitor_id, day;
 ```
 
 Days without checks are not returned. The page must show them as "no data", not as 0% or 100%.
