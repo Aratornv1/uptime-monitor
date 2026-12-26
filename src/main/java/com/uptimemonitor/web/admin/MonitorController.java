@@ -1,10 +1,8 @@
 package com.uptimemonitor.web.admin;
 
 import com.uptimemonitor.auth.Session;
-import com.uptimemonitor.db.Database;
 import com.uptimemonitor.monitor.Monitor;
-import com.uptimemonitor.monitor.MonitorRepository;
-import com.uptimemonitor.monitor.MonitorSchedule;
+import com.uptimemonitor.monitor.MonitorService;
 import com.uptimemonitor.web.admin.MonitorFormValidator.Result;
 import com.uptimemonitor.web.http.HttpException;
 import com.uptimemonitor.web.http.Request;
@@ -18,22 +16,17 @@ final class MonitorController {
     private static final String ADD_TITLE = "Add monitor";
     private static final String EDIT_TITLE = "Edit monitor";
 
-    private final Database database;
-    private final MonitorRepository monitors;
+    private final MonitorService monitors;
     private final MonitorFormValidator validator;
-    private final MonitorSchedule schedule;
 
-    MonitorController(Database database, MonitorRepository monitors, MonitorSchedule schedule,
-            MonitorFormValidator validator) {
-        this.database = database;
+    MonitorController(MonitorService monitors, MonitorFormValidator validator) {
         this.monitors = monitors;
-        this.schedule = schedule;
         this.validator = validator;
     }
 
     Response list(Request request, Session session) {
-        return Response.html(200, database.withConnection(connection -> MonitorListPage.render(
-                monitors.findAll(connection), schedule.findPausedIds(connection), session)));
+        MonitorService.Listing listing = monitors.list();
+        return Response.html(200, MonitorListPage.render(listing.monitors(), listing.paused(), session));
     }
 
     Response showNewForm(Request request, Session session) {
@@ -43,7 +36,7 @@ final class MonitorController {
 
     Response create(Request request, Session session) {
         return save(request, session, Monitor.UNSAVED_ID, ADD_TITLE, "/admin/monitors",
-                monitor -> database.withConnection(connection -> monitors.create(connection, monitor)));
+                monitors::create);
     }
 
     Response showEditForm(Request request, Session session) {
@@ -55,7 +48,7 @@ final class MonitorController {
     Response update(Request request, Session session) {
         long id = find(request.idParameter("id")).id();
         return save(request, session, id, EDIT_TITLE, "/admin/monitors/" + id, monitor -> {
-            if (!database.withConnection(connection -> monitors.update(connection, monitor))) {
+            if (!monitors.update(monitor)) {
                 throw HttpException.notFound();
             }
         });
@@ -75,7 +68,6 @@ final class MonitorController {
     }
 
     private Monitor find(long id) {
-        return database.withConnection(connection -> monitors.find(connection, id))
-                .orElseThrow(HttpException::notFound);
+        return monitors.find(id).orElseThrow(HttpException::notFound);
     }
 }

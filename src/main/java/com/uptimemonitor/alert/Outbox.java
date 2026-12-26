@@ -1,6 +1,7 @@
 package com.uptimemonitor.alert;
 
 import com.uptimemonitor.check.CheckError;
+import com.uptimemonitor.db.Database;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -13,16 +14,27 @@ import java.util.List;
 import java.util.Optional;
 
 /** Reads the alerts that wait to be sent and records what happened to them. */
-public final class Outbox {
+public final class Outbox implements AlertQueue {
 
     /** A claimed alert is hidden from other workers for this long. It must cover one batch of sends. */
     static final Duration LEASE = Duration.ofMinutes(2);
+
+    private final Database database;
+
+    public Outbox(Database database) {
+        this.database = database;
+    }
 
     /**
      * Claims unsent alerts that are due. An alert waits for the earlier one of the same incident, so
      * "working again" can never arrive before "is down".
      */
-    public List<PendingAlert> claim(Connection connection, int limit) throws SQLException {
+    @Override
+    public List<PendingAlert> claim(int limit) {
+        return database.withConnection(connection -> claim(connection, limit));
+    }
+
+    private static List<PendingAlert> claim(Connection connection, int limit) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 WITH due AS MATERIALIZED (
                     SELECT a.id
@@ -57,25 +69,31 @@ public final class Outbox {
         }
     }
 
-    public void markSent(Connection connection, long id) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "UPDATE alerts SET sent_at = now(), attempts = attempts + 1, last_error = NULL WHERE id = ?")) {
-            statement.setLong(1, id);
-            statement.executeUpdate();
-        }
+    @Override
+    public void markSent(long id) {
+        database.withConnection(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "UPDATE alerts SET sent_at = now(), attempts = attempts + 1, last_error = NULL WHERE id = ?")) {
+                statement.setLong(1, id);
+                return statement.executeUpdate();
+            }
+        });
     }
 
-    public void markFailed(Connection connection, long id, Duration delay, String error) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement("""
-                UPDATE alerts
-                SET attempts = attempts + 1, next_attempt_at = now() + make_interval(secs => ?), last_error = ?
-                WHERE id = ?
-                """)) {
-            statement.setLong(1, delay.toSeconds());
-            statement.setString(2, error);
-            statement.setLong(3, id);
-            statement.executeUpdate();
-        }
+    @Override
+    public void markFailed(long id, Duration delay, String error) {
+        database.withConnection(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement("""
+                    UPDATE alerts
+                    SET attempts = attempts + 1, next_attempt_at = now() + make_interval(secs => ?), last_error = ?
+                    WHERE id = ?
+                    """)) {
+                statement.setLong(1, delay.toSeconds());
+                statement.setString(2, error);
+                statement.setLong(3, id);
+                return statement.executeUpdate();
+            }
+        });
     }
 
     private static PendingAlert read(ResultSet rows) throws SQLException {
