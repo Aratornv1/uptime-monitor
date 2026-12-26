@@ -50,7 +50,6 @@ class NotifierTest {
 
     @AfterEach
     void closeDatabase() {
-        notifier.close();
         database.close();
     }
 

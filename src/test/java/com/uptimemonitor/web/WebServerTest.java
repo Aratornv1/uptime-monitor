@@ -9,6 +9,8 @@ import com.uptimemonitor.db.Database;
 import com.uptimemonitor.db.TestDatabase;
 import com.uptimemonitor.status.StatusQuery;
 import com.uptimemonitor.web.http.ErrorHandler;
+import com.uptimemonitor.web.http.Request;
+import com.uptimemonitor.web.http.Response;
 import com.uptimemonitor.web.http.Router;
 import com.uptimemonitor.web.http.WebServer;
 import java.io.IOException;
@@ -19,6 +21,9 @@ import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Clock;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,6 +49,12 @@ class WebServerTest {
 
         assertEquals(200, response.statusCode());
         assertTrue(response.body().contains("No sites are monitored yet"));
+    }
+
+    @Test
+    void reportsHealthOnlyWhileTheDatabaseAnswers() {
+        assertEquals(200, health(database::isAvailable).status());
+        assertEquals(503, health(() -> false).status());
     }
 
     @Test
@@ -124,6 +135,11 @@ class WebServerTest {
             assertEquals(500, response.statusCode());
             assertFalse(response.body().contains("secret"));
         }
+    }
+
+    private static Response health(BooleanSupplier healthy) {
+        return Website.create(new HealthRoutes(healthy))
+                .handle(new Request("GET", List.of("healthz"), Map.of(), Map.of(), new byte[0], "127.0.0.1"));
     }
 
     private HttpResponse<String> send(String method, String path) throws IOException, InterruptedException {

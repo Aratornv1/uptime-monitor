@@ -19,9 +19,12 @@ import com.uptimemonitor.incident.ResultRecorder;
 import com.uptimemonitor.monitor.MonitorRepository;
 import com.uptimemonitor.monitor.MonitorSchedule;
 import com.uptimemonitor.monitor.MonitorStateRepository;
+import com.uptimemonitor.maintenance.CheckCleanup;
 import com.uptimemonitor.net.PublicOnlyPolicy;
 import com.uptimemonitor.net.TargetPolicy;
+import com.uptimemonitor.runtime.PeriodicTask;
 import com.uptimemonitor.status.StatusQuery;
+import com.uptimemonitor.web.HealthRoutes;
 import com.uptimemonitor.web.PublicRoutes;
 import com.uptimemonitor.web.Website;
 import com.uptimemonitor.web.admin.AdminRoutes;
@@ -31,6 +34,7 @@ import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.net.InetAddress;
 import java.time.Clock;
+import java.time.Duration;
 
 /** Creates the parts of the service and connects them. Other classes receive what they need. */
 final class Service {
@@ -58,8 +62,12 @@ final class Service {
         WebServer web = WebServer.start(config.web().host(), config.web().port(),
                 createWebsite(config, database, dailyStats, policy));
         Notifier notifier = new Notifier(database, new Outbox(), createSender(config));
-        notifier.start();
-        CheckRuntime.start(dueMonitors, recorder, policy, web::close, notifier::close, database::close);
+        PeriodicTask alerts = PeriodicTask.start("notifier", Duration.ZERO, Duration.ofSeconds(5), notifier::sendDue);
+        CheckCleanup cleanup = new CheckCleanup(database, Clock.systemUTC());
+        PeriodicTask dailyCleanup =
+                PeriodicTask.start("cleanup", Duration.ofMinutes(1), Duration.ofDays(1), cleanup::run);
+        CheckRuntime.start(dueMonitors, recorder, policy,
+                web::close, alerts::close, dailyCleanup::close, database::close);
         LOG.log(Level.INFO, "The service is running on http://" + config.web().host() + ":" + web.port());
     }
 
@@ -67,6 +75,7 @@ final class Service {
             TargetPolicy policy) {
         Clock clock = Clock.systemUTC();
         return Website.create(
+                new HealthRoutes(database::isAvailable),
                 new PublicRoutes(new StatusQuery(database, dailyStats), clock),
                 new AdminRoutes(config.admin(), clock, database, new MonitorRepository(), policy));
     }

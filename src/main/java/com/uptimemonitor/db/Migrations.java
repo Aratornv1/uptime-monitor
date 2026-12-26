@@ -16,7 +16,8 @@ final class Migrations {
             "002_create_checks.sql",
             "003_create_incidents.sql",
             "004_create_alerts.sql",
-            "005_create_daily_stats.sql");
+            "005_create_daily_stats.sql",
+            "006_index_check_time.sql");
 
     private Migrations() {
     }
