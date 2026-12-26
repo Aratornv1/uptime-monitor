@@ -139,8 +139,10 @@ The service is made for a small server:
 - Java runs with the serial garbage collector, compact object headers, and a heap of at most 96 MB (`JDK_JAVA_OPTIONS` in the `Dockerfile`).
 - The connection pool keeps one idle connection and opens at most five.
 - PostgreSQL uses 64 MB of shared buffers.
+- The HTTP clients run on virtual threads. With their default executor they kept about 50 platform threads.
+- The image contains a Java runtime with only the needed modules (`jlink`), which makes it about 115 MB instead of 318 MB.
 
-With 200 monitors checked every 30 seconds, the measured peak memory went from 198 MiB to 173 MiB for the application and from 69 MiB to under 50 MiB for the database. These are short runs on a development computer, so treat them as estimates.
+With 200 monitors checked every 30 seconds, the measured peak memory went from 198 MiB to 164 MiB for the application and from 69 MiB to under 50 MiB for the database. These are short runs on a development computer, so treat them as estimates. Most of the rest is the Java virtual machine itself.
 
 The optimizing Java compiler stays on: without it, checking the admin password took ten times longer.
 
