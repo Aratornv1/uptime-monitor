@@ -3,25 +3,29 @@ package com.uptimemonitor.check;
 import com.uptimemonitor.net.TargetPolicy;
 import java.time.Clock;
 
-/** Runs the checks until the process ends. */
-public final class CheckRuntime {
+/** The running checks: the scheduler together with the HTTP client that it uses. */
+public final class CheckRuntime implements AutoCloseable {
 
-    private CheckRuntime() {
+    private final HttpChecker checker;
+    private final CheckScheduler scheduler;
+
+    private CheckRuntime(HttpChecker checker, CheckScheduler scheduler) {
+        this.checker = checker;
+        this.scheduler = scheduler;
     }
 
-    /** Starts the checks. When the process ends, the resources are closed after the last check. */
-    public static void start(DueMonitors dueMonitors, ResultListener listener, TargetPolicy policy,
-            Runnable... closeAfterwards) {
+    public static CheckRuntime start(DueMonitors dueMonitors, ResultListener listener, TargetPolicy policy) {
         HttpChecker checker = new HttpChecker(Clock.systemUTC());
         CheckScheduler scheduler = new CheckScheduler(
                 dueMonitors, new GuardedChecker(checker, policy, Clock.systemUTC()), listener);
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            scheduler.close();
-            checker.close();
-            for (Runnable close : closeAfterwards) {
-                close.run();
-            }
-        }, "shutdown"));
         scheduler.start();
+        return new CheckRuntime(checker, scheduler);
+    }
+
+    /** Waits for the running checks, then closes the client. */
+    @Override
+    public void close() {
+        scheduler.close();
+        checker.close();
     }
 }

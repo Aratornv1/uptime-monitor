@@ -25,6 +25,7 @@ import com.uptimemonitor.maintenance.CheckCleanup;
 import com.uptimemonitor.net.PublicOnlyPolicy;
 import com.uptimemonitor.net.TargetPolicy;
 import com.uptimemonitor.runtime.PeriodicTask;
+import com.uptimemonitor.runtime.Shutdown;
 import com.uptimemonitor.status.DetailsQuery;
 import com.uptimemonitor.status.StatusQuery;
 import com.uptimemonitor.web.HealthRoutes;
@@ -71,16 +72,9 @@ final class Service {
         CheckCleanup cleanup = new CheckCleanup(database, Clock.systemUTC());
         PeriodicTask dailyCleanup =
                 PeriodicTask.start("cleanup", Duration.ofMinutes(1), Duration.ofDays(1), cleanup::run);
-        CheckRuntime.start(dueMonitors, new FailureLog(recorder), policy,
-                web::close, alerts::close, () -> close(sender), dailyCleanup::close, database::close);
+        CheckRuntime checks = CheckRuntime.start(dueMonitors, new FailureLog(recorder), policy);
+        Shutdown.onExit(checks, web, alerts, sender, dailyCleanup, database);
         LOG.log(Level.INFO, "The service is running on http://" + config.web().host() + ":" + web.port());
-    }
-
-    /** Some senders hold network connections. */
-    private static void close(AlertSender sender) {
-        if (sender instanceof TelegramSender telegram) {
-            telegram.close();
-        }
     }
 
     private static Handler createWebsite(Config config, Database database, DailyStatsRepository dailyStats,
