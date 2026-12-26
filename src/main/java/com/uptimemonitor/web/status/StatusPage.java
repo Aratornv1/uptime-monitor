@@ -29,7 +29,7 @@ final class StatusPage {
                 .map(monitor -> row(monitor, firstDay, lastDay))
                 .collect(Collectors.joining("\n"));
         String list = monitors.isEmpty() ? "" : "<ul class=\"monitors\">\n" + rows + "\n</ul>";
-        return Page.render(summary, "<h1>" + summary + "</h1>\n" + lastCheck(monitors) + list);
+        return Page.forVisitors(summary, "<h1>" + summary + "</h1>\n" + lastCheck(monitors) + list);
     }
 
     /** Problems come first. Monitors with the same urgency keep their order by name. */

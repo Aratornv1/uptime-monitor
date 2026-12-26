@@ -20,6 +20,6 @@ class HtmlTest {
 
     @Test
     void escapesThePageTitle() {
-        assertTrue(Page.render("<b>", "").contains("<title>&lt;b&gt;</title>"));
+        assertTrue(Page.forVisitors("<b>", "").contains("<title>&lt;b&gt;</title>"));
     }
 }

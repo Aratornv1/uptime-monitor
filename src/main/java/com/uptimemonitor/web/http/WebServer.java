@@ -5,9 +5,6 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -65,23 +62,14 @@ public final class WebServer implements AutoCloseable {
         }
     }
 
-    private static Map<String, String> readHeaders(HttpExchange exchange) {
-        Map<String, String> headers = new HashMap<>();
-        exchange.getRequestHeaders().forEach(
-                (name, values) -> headers.put(name.toLowerCase(Locale.ROOT), String.join(", ", values)));
-        return headers;
-    }
-
-    private static Response respond(HttpExchange exchange, Handler handler) {
+    private static Response respond(HttpExchange exchange, Handler handler) throws IOException {
+        Request request;
         try {
-            return handler.handle(new Request(
-                    exchange.getRequestMethod(),
-                    Paths.split(exchange.getRequestURI().getRawPath()),
-                    readHeaders(exchange),
-                    Map.of()));
+            request = RequestReader.read(exchange);
         } catch (HttpException e) {
-            // The path could not be read, so the request never reached the handler.
-            return Response.text(e.status(), "Bad request");
+            // The request could not be read, so it never reaches the handler and its error pages.
+            return Response.text(e.status(), e.status() == 413 ? "The request is too large" : "Bad request");
         }
+        return handler.handle(request);
     }
 }

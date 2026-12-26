@@ -25,6 +25,14 @@ public final class HttpException extends RuntimeException {
         return new HttpException(404, "");
     }
 
+    public static HttpException forbidden() {
+        return new HttpException(403, "");
+    }
+
+    static HttpException contentTooLarge() {
+        return new HttpException(413, "");
+    }
+
     static HttpException methodNotAllowed(Set<String> allowedMethods) {
         return new HttpException(405, String.join(", ", new TreeSet<>(allowedMethods)));
     }
