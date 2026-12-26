@@ -13,6 +13,9 @@ public record Monitor(
         Duration timeout,
         int failureThreshold) {
 
+    /** The ID of a monitor that is not in the database yet. */
+    public static final long UNSAVED_ID = 0;
+
     public static final int MAX_NAME_LENGTH = 100;
     public static final int MAX_URL_LENGTH = 2_048;
     public static final Duration MIN_INTERVAL = Duration.ofSeconds(30);
@@ -49,6 +52,10 @@ public record Monitor(
     /** Creates a monitor with the default interval, timeout, and failure threshold. */
     public static Monitor withDefaults(long id, String name, URI url) {
         return new Monitor(id, name, url, DEFAULT_INTERVAL, DEFAULT_TIMEOUT, DEFAULT_FAILURE_THRESHOLD);
+    }
+
+    public Monitor withId(long newId) {
+        return new Monitor(newId, name, url, interval, timeout, failureThreshold);
     }
 
     private static boolean isHttp(URI url) {
