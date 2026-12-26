@@ -65,7 +65,7 @@ stateDiagram-v2
 
 - A failed check below the threshold only increases the failure counter.
 - A successful check resets the counter to zero.
-- Moving to `DOWN` opens an incident. Moving from `DOWN` to `UP` closes it.
+- Moving to `DOWN` opens an incident. Its start is the time of the first failed check in the row. Moving from `DOWN` to `UP` closes it.
 
 These rules belong in a pure function: it receives the current state and a result, then returns the new state. It needs no database and no clock, so it is easy to test.
 

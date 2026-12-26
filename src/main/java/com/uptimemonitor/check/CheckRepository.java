@@ -51,6 +51,27 @@ public final class CheckRepository {
         }
     }
 
+    /** Returns the time of the oldest check among the latest {@code count} checks. */
+    public Optional<Instant> findOldestOfLatest(Connection connection, long monitorId, int count) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT min(checked_at) AS oldest
+                FROM (
+                    SELECT checked_at
+                    FROM checks
+                    WHERE monitor_id = ?
+                    ORDER BY checked_at DESC
+                    LIMIT ?
+                ) AS latest
+                """)) {
+            statement.setLong(1, monitorId);
+            statement.setInt(2, count);
+            try (ResultSet rows = statement.executeQuery()) {
+                rows.next();
+                return Optional.ofNullable(rows.getObject("oldest", OffsetDateTime.class)).map(OffsetDateTime::toInstant);
+            }
+        }
+    }
+
     private static CheckResult read(ResultSet rows) throws SQLException {
         // getObject returns null for an empty value. getInt would return 0.
         Integer statusCode = rows.getObject("status_code", Integer.class);
