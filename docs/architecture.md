@@ -131,6 +131,18 @@ The runtime dependencies are the PostgreSQL driver, HikariCP, and a logging adap
 
 **Known limitation:** the address is resolved once for validation and may be resolved again by `HttpClient`. An attacker who controls the DNS record could change it between those steps. Only the admin can add URLs, so version 1 accepts this risk.
 
+## Memory
+
+The service is made for a small server:
+
+- Java runs with the serial garbage collector, compact object headers, and a heap of at most 96 MB (`JDK_JAVA_OPTIONS` in the `Dockerfile`).
+- The connection pool keeps one idle connection and opens at most five.
+- PostgreSQL uses 64 MB of shared buffers.
+
+With 200 monitors checked every 30 seconds, the measured peak memory went from 198 MiB to 173 MiB for the application and from 69 MiB to under 50 MiB for the database. These are short runs on a development computer, so treat them as estimates.
+
+The optimizing Java compiler stays on: without it, checking the admin password took ten times longer.
+
 ## Shutdown
 
 When the process receives a stop signal, it:
