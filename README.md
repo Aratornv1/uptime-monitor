@@ -4,16 +4,67 @@ A self-hosted service that checks websites on a schedule, records every result, 
 
 It is written in plain Java, without Spring or any other framework. The goal is to show how the parts a framework usually hides actually work: routing, connection pooling, transactions, scheduling, and concurrency.
 
-> **Status:** in development. The build and the project structure are ready. Progress is tracked in the [roadmap](docs/roadmap.md).
+> **Status:** version 1 is complete. It is not deployed to a public server yet; see [Deployment](docs/deployment.md).
 
-## Planned features
+![Status page with five monitors, one of them down](docs/images/status-page.png)
 
-- Check each site every 30 seconds to 24 hours
-- Record the status code, the response time, and the reason for a failure
-- Open an incident after several failed checks in a row, and close it on recovery
-- Send Telegram alerts that survive a restart or a Telegram outage
-- Show a public status page with 30 days of history
-- Manage monitors from a password-protected admin area
+*The screenshots show sample data.*
+
+## Features
+
+- Checks each site every 30 seconds to 24 hours
+- Records the status code, the response time, and the reason for a failure
+- Opens an incident after several failed checks in a row, and closes it on recovery
+- Sends Telegram alerts that survive a restart or a Telegram outage
+- Shows a public status page with 30 days of history, and response times for each site
+- Lets a single admin manage monitors in the browser
+- Refuses to check addresses in private networks
+
+## Quick start
+
+You need [Docker](https://docs.docker.com/get-started/get-docker/) with the Compose plugin and Git.
+
+```bash
+git clone https://github.com/Aratornv1/uptime-monitor.git
+cd uptime-monitor
+cp .env.example .env
+```
+
+Open `.env` and set `DATABASE_PASSWORD` to any long random text. Then create the admin password:
+
+```bash
+docker compose build
+docker compose run --rm --no-deps app hash-password
+```
+
+Copy the printed line into `.env` in place of the empty `ADMIN_PASSWORD_HASH=` line, and start the service:
+
+```bash
+docker compose up -d --wait
+```
+
+Open <http://localhost:8080> for the status page and <http://localhost:8080/login> to add your first monitor. `docker compose stop` stops everything.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Scheduler -->|claims due monitors| DB[(PostgreSQL)]
+    Scheduler --> Checker -->|GET| Sites[Your sites]
+    Checker --> Recorder -->|one transaction: check, status, incident, alert| DB
+    Notifier -->|reads the outbox| DB
+    Notifier --> Telegram
+    Web[Status page and admin] --> DB
+```
+
+Decisions worth a look:
+
+- **The database is the schedule.** `FOR UPDATE SKIP LOCKED` lets two copies run without checking a site twice, and a restart continues where the service stopped.
+- **Alerts are saved before they are sent** (transactional outbox), so a crash or a Telegram outage does not lose them.
+- **Virtual threads** run the checks in simple blocking code, with a semaphore as the limit.
+- **A monitor cannot reach the server's own network**: every address is checked before each request.
+
+![Response time chart and incidents of one monitor](docs/images/details-page.png)
 
 ## Tech stack
 
