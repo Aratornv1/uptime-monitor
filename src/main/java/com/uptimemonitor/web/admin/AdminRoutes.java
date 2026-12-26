@@ -1,5 +1,6 @@
 package com.uptimemonitor.web.admin;
 
+import com.uptimemonitor.status.FailureQuery;
 import com.uptimemonitor.auth.Authenticator;
 import com.uptimemonitor.auth.LoginLimiter;
 import com.uptimemonitor.auth.SessionStore;
@@ -19,6 +20,7 @@ public final class AdminRoutes implements Routes {
     private final LoginController login;
     private final MonitorController controller;
     private final LifecycleController lifecycle;
+    private final FailureController failures;
 
     public AdminRoutes(AdminConfig config, Clock clock, Database database, MonitorRepository monitors,
             TargetPolicy policy) {
@@ -30,6 +32,7 @@ public final class AdminRoutes implements Routes {
         MonitorSchedule schedule = new MonitorSchedule();
         this.controller = new MonitorController(database, monitors, schedule, new MonitorFormValidator(policy));
         this.lifecycle = new LifecycleController(database, monitors, schedule);
+        this.failures = new FailureController(new FailureQuery(database));
     }
 
     @Override
@@ -38,6 +41,7 @@ public final class AdminRoutes implements Routes {
                 .post("/login", login::logIn)
                 .post("/logout", guard.protect(login::logOut))
                 .get("/admin", guard.protect(controller::list))
+                .get("/admin/failures", guard.protect(failures::list))
                 .get("/admin/monitors/new", guard.protect(controller::showNewForm))
                 .post("/admin/monitors", guard.protect(controller::create))
                 .get("/admin/monitors/{id}/edit", guard.protect(controller::showEditForm))

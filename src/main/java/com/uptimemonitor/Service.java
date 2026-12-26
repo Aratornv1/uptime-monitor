@@ -11,6 +11,7 @@ import com.uptimemonitor.check.CheckRepository;
 import com.uptimemonitor.check.CheckRuntime;
 import com.uptimemonitor.check.DailyStatsRepository;
 import com.uptimemonitor.check.DueMonitors;
+import com.uptimemonitor.check.FailureLog;
 import com.uptimemonitor.check.ResponseTimes;
 import com.uptimemonitor.config.Config;
 import com.uptimemonitor.db.Database;
@@ -69,7 +70,7 @@ final class Service {
         CheckCleanup cleanup = new CheckCleanup(database, Clock.systemUTC());
         PeriodicTask dailyCleanup =
                 PeriodicTask.start("cleanup", Duration.ofMinutes(1), Duration.ofDays(1), cleanup::run);
-        CheckRuntime.start(dueMonitors, recorder, policy,
+        CheckRuntime.start(dueMonitors, new FailureLog(recorder), policy,
                 web::close, alerts::close, dailyCleanup::close, database::close);
         LOG.log(Level.INFO, "The service is running on http://" + config.web().host() + ":" + web.port());
     }
