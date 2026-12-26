@@ -55,6 +55,18 @@ class WebServerTest {
     }
 
     @Test
+    void doesNotSendAnUnchangedFileAgain() throws Exception {
+        URI uri = URI.create("http://127.0.0.1:" + server.port() + "/static/base.css");
+        String tag = send("GET", "/static/base.css").headers().firstValue("ETag").orElseThrow();
+
+        HttpResponse<String> response = client.send(
+                HttpRequest.newBuilder(uri).header("If-None-Match", tag).build(), BodyHandlers.ofString());
+
+        assertEquals(304, response.statusCode());
+        assertEquals("", response.body());
+    }
+
+    @Test
     void answersHeadWithoutABody() throws Exception {
         HttpResponse<String> response = send("HEAD", "/static/base.css");
 

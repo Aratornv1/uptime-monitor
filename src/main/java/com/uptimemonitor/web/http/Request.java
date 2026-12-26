@@ -2,12 +2,22 @@ package com.uptimemonitor.web.http;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
-/** One HTTP request. The path is split into decoded parts: {@code /monitors/7} is {@code [monitors, 7]}. */
-public record Request(String method, List<String> path, Map<String, String> pathParameters) {
+/**
+ * One HTTP request. The path is split into decoded parts: {@code /monitors/7} is {@code [monitors, 7]}.
+ * Names of headers are in lower case.
+ */
+public record Request(
+        String method, List<String> path, Map<String, String> headers, Map<String, String> pathParameters) {
 
     Request withPathParameters(Map<String, String> parameters) {
-        return new Request(method, path, parameters);
+        return new Request(method, path, headers, parameters);
+    }
+
+    /** @param name the name in lower case */
+    public Optional<String> header(String name) {
+        return Optional.ofNullable(headers.get(name));
     }
 
     public String pathParameter(String name) {

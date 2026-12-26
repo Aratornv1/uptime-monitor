@@ -52,6 +52,6 @@ class RouterTest {
     }
 
     private Response send(String method, String path) {
-        return router.handle(new Request(method, Paths.split(path), Map.of()));
+        return router.handle(new Request(method, Paths.split(path), Map.of(), Map.of()));
     }
 }
