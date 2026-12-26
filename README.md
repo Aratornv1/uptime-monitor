@@ -38,3 +38,4 @@ Read the documents in this order:
 5. [Setup](docs/setup.md): how to install the tools and configure the service
 6. [Roadmap](docs/roadmap.md): stages, tasks, and what each stage teaches
 7. [Glossary](docs/glossary.md): technical terms explained in simple English
+8. [Git flow](docs/git-flow.md): branches, releases, and hotfixes
