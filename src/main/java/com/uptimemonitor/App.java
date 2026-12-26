@@ -1,7 +1,6 @@
 package com.uptimemonitor;
 
 import com.uptimemonitor.check.CheckError;
-import com.uptimemonitor.check.CheckRepository;
 import com.uptimemonitor.check.CheckResult;
 import com.uptimemonitor.check.CheckScheduler;
 import com.uptimemonitor.check.DueMonitors;
@@ -13,6 +12,7 @@ import com.uptimemonitor.config.ConfigException;
 import com.uptimemonitor.db.Database;
 import com.uptimemonitor.db.DatabaseException;
 import com.uptimemonitor.db.MigrationRunner;
+import com.uptimemonitor.incident.ResultRecorder;
 import com.uptimemonitor.monitor.Monitor;
 import com.uptimemonitor.monitor.MonitorRepository;
 import java.lang.System.Logger;
@@ -60,13 +60,9 @@ public final class App {
         new MigrationRunner(database).run();
 
         MonitorRepository monitors = new MonitorRepository();
-        CheckRepository checks = new CheckRepository();
         startScheduler(
                 limit -> database.withConnection(connection -> monitors.claimDue(connection, limit)),
-                (monitor, result) -> database.withConnection(connection -> {
-                    checks.insert(connection, monitor.id(), result);
-                    return null;
-                }),
+                new ResultRecorder(database),
                 database::close);
         LOG.log(Level.INFO, "The service is running. Press Ctrl+C to stop.");
     }
