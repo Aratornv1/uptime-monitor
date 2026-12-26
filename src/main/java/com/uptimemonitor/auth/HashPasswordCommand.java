@@ -1,6 +1,7 @@
 package com.uptimemonitor.auth;
 
 import java.io.Console;
+import java.nio.CharBuffer;
 import java.util.Arrays;
 
 /** Asks for a password and prints the line for the configuration file. */
@@ -26,6 +27,11 @@ public final class HashPasswordCommand {
     static PasswordHash hash(char[] password, char[] repeated) {
         if (password == null || password.length < MIN_LENGTH) {
             throw new IllegalArgumentException("The password must have at least " + MIN_LENGTH + " characters");
+        }
+        // A terminal, above all on Windows, can read other characters differently from the browser.
+        // The hash would then never match the password that is typed on the login page.
+        if (!CharBuffer.wrap(password).chars().allMatch(c -> c >= ' ' && c <= '~')) {
+            throw new IllegalArgumentException("Use only Latin letters, digits, and symbols such as !?-_");
         }
         if (!Arrays.equals(password, repeated)) {
             throw new IllegalArgumentException("The passwords are different");

@@ -14,7 +14,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Sends messages with the Telegram Bot API. */
-public final class TelegramSender implements AlertSender, AutoCloseable {
+public final class TelegramSender implements AlertSender {
 
     public static final URI TELEGRAM = URI.create("https://api.telegram.org");
 
