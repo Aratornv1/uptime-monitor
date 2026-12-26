@@ -6,6 +6,7 @@ The service uses PostgreSQL 18. All times are stored as `timestamptz` and handle
 erDiagram
     monitors ||--o{ checks : has
     monitors ||--o{ incidents : has
+    monitors ||--o{ daily_stats : has
     incidents ||--|{ alerts : triggers
 ```
 
@@ -93,6 +94,22 @@ CREATE INDEX alerts_unsent_idx ON alerts (next_attempt_at) WHERE sent_at IS NULL
 
 After a failed attempt, the delay doubles: 10 seconds, 20 seconds, 40 seconds, and so on, up to one hour.
 
+### `daily_stats`
+
+The number of checks for each monitor and day in UTC. It is updated in the same transaction that saves a check.
+
+```sql
+CREATE TABLE daily_stats (
+    monitor_id bigint  NOT NULL REFERENCES monitors (id) ON DELETE CASCADE,
+    day        date    NOT NULL,
+    total      integer NOT NULL CHECK (total > 0),
+    successful integer NOT NULL CHECK (successful BETWEEN 0 AND total),
+    PRIMARY KEY (monitor_id, day)
+);
+```
+
+This table repeats information from `checks` on purpose. Counting 30 days of checks for 20 monitors reads 864,000 rows on every visit to the status page. With `daily_stats`, the page reads 600.
+
 ### `schema_migrations`
 
 The migration runner creates this table to remember which files it has applied.
@@ -110,9 +127,7 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 ### Claim monitors that are due
 
 ```sql
-UPDATE monitors
-SET next_check_at = now() + make_interval(secs => interval_seconds)
-WHERE id IN (
+WITH due AS MATERIALIZED (
     SELECT id
     FROM monitors
     WHERE NOT paused AND next_check_at <= now()
@@ -120,20 +135,22 @@ WHERE id IN (
     LIMIT ?
     FOR UPDATE SKIP LOCKED
 )
-RETURNING id, name, url, timeout_seconds;
+UPDATE monitors
+SET next_check_at = now() + make_interval(secs => interval_seconds)
+FROM due
+WHERE monitors.id = due.id
+RETURNING monitors.*;
 ```
 
-`SKIP LOCKED` ignores rows that another worker is already claiming. If the service crashes after claiming a monitor, one check is lost and the next one runs at the normal time.
+`SKIP LOCKED` ignores rows that another worker is already claiming. `MATERIALIZED` makes PostgreSQL run the inner query only once, so the limit is always respected. If the service crashes after claiming a monitor, one check is lost and the next one runs at the normal time.
 
 ### Calculate uptime for each day
 
 ```sql
-SELECT (checked_at AT TIME ZONE 'UTC')::date                      AS day,
-       round(100.0 * count(*) FILTER (WHERE success) / count(*), 2) AS uptime_percent
-FROM checks
-WHERE monitor_id = ? AND checked_at >= now() - interval '30 days'
-GROUP BY day
-ORDER BY day;
+SELECT monitor_id, day, total, successful
+FROM daily_stats
+WHERE day >= ?
+ORDER BY monitor_id, day;
 ```
 
 Days without checks are not returned. The page must show them as "no data", not as 0% or 100%.
@@ -141,10 +158,11 @@ Days without checks are not returned. The page must show them as "no data", not 
 ## Migrations
 
 - Files are stored in `src/main/resources/db/migration` with names such as `001_create_monitors.sql`.
+- `Migrations.java` lists the files, because Java cannot list the contents of a jar in a simple way. A test checks that no file is missing from the list.
 - They run in order when the service starts, each in its own transaction.
 - A migration that has been merged is never edited. A new file fixes the mistake.
 - The runner takes a PostgreSQL advisory lock, so two copies of the service cannot migrate at the same time.
 
 ## Data retention
 
-A monitor with a 60-second interval creates 1,440 rows a day. Twenty monitors create 864,000 rows in 30 days. A daily job deletes checks older than 35 days, in batches of 5,000 rows to keep each transaction short. Incidents are kept.
+A monitor with a 60-second interval creates 1,440 rows a day. Twenty monitors create 864,000 rows in 30 days. A daily job deletes checks older than 35 days, in batches of 5,000 rows to keep each transaction short. A small block range index on `checked_at` helps it find them. Incidents and daily numbers are kept.

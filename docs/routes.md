@@ -34,6 +34,7 @@ These routes require a session. Without one, `GET` redirects to `/login` and `PO
 
 - **Success:** return `303 See Other` with the address of the next page. Refreshing that page does not submit the form again.
 - **Invalid input:** return `422` and show the same form with the entered values and a message next to each wrong field.
+- **Wrong password:** return `422` and show the login form again.
 - **CSRF:** every form in the admin area includes a hidden `csrf_token` field. A missing or wrong token returns `403`.
 - **Size:** a request body larger than 16 KB returns `413`.
 
