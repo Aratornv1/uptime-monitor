@@ -12,6 +12,8 @@ public enum CheckError {
     TLS_ERROR,
     /** The site answered with a status code outside 200 to 399. */
     HTTP_STATUS,
+    /** The host is in a private or reserved network, so no request was sent. */
+    BLOCKED_ADDRESS,
     /** Any other network problem, such as a connection that was closed early. */
     CONNECTION_ERROR
 }

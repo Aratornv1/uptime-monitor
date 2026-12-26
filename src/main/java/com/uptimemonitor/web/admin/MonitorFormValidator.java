@@ -1,6 +1,8 @@
 package com.uptimemonitor.web.admin;
 
 import com.uptimemonitor.monitor.Monitor;
+import com.uptimemonitor.net.TargetPolicy;
+import com.uptimemonitor.net.TargetPolicy.Verdict;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Duration;
@@ -20,6 +22,12 @@ final class MonitorFormValidator {
     }
 
     private static final int MAX_PORT = 65_535;
+
+    private final TargetPolicy policy;
+
+    MonitorFormValidator(TargetPolicy policy) {
+        this.policy = policy;
+    }
 
     Result validate(long id, MonitorForm form) {
         Map<String, String> errors = new HashMap<>();
@@ -47,7 +55,7 @@ final class MonitorFormValidator {
     }
 
     /** Returns the URL, or {@code null} after adding a message. */
-    private static URI readUrl(String text, Map<String, String> errors) {
+    private URI readUrl(String text, Map<String, String> errors) {
         String problem;
         try {
             URI url = new URI(text);
@@ -58,6 +66,9 @@ final class MonitorFormValidator {
                 problem = "Enter an address such as https://example.com.";
             } else if (url.getRawUserInfo() != null) {
                 problem = "Remove the user name and password from the address.";
+            } else if (policy.check(url.getHost()) == Verdict.BLOCKED) {
+                // A name without an address is accepted: the site may be down right now.
+                problem = "This address is in a private network, so it cannot be monitored.";
             } else {
                 return url;
             }
