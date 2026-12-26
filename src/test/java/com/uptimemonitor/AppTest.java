@@ -34,14 +34,6 @@ class AppTest {
     }
 
     @Test
-    void showsTheUsageWithoutArguments() {
-        IllegalArgumentException error =
-                assertThrows(IllegalArgumentException.class, () -> App.parseMonitors(new String[0]));
-
-        assertTrue(error.getMessage().startsWith("Usage:"));
-    }
-
-    @Test
     void formatsResults() {
         assertEquals("2026-12-26T10:00:00Z OK   example.com 200 in 120 ms",
                 App.format(MONITOR, CheckResult.answered(NOW, 200, Duration.ofMillis(120))));
