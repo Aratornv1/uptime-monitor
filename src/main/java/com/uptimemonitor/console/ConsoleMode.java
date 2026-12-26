@@ -5,6 +5,7 @@ import com.uptimemonitor.check.CheckResult;
 import com.uptimemonitor.check.CheckRuntime;
 import com.uptimemonitor.check.InMemoryDueMonitors;
 import com.uptimemonitor.monitor.Monitor;
+import com.uptimemonitor.net.TargetPolicy;
 import java.net.URI;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -22,7 +23,8 @@ public final class ConsoleMode {
                 + Monitor.DEFAULT_INTERVAL.toSeconds() + " seconds. Press Ctrl+C to stop.");
         CheckRuntime.start(
                 new InMemoryDueMonitors(monitors, Clock.systemUTC()),
-                (monitor, result) -> System.out.println(format(monitor, result)));
+                (monitor, result) -> System.out.println(format(monitor, result)),
+                TargetPolicy.ALLOW_ALL);
     }
 
     static List<Monitor> parseMonitors(String[] urls) {

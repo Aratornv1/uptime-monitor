@@ -9,8 +9,11 @@ import com.uptimemonitor.db.Database;
 import com.uptimemonitor.db.TestDatabase;
 import com.uptimemonitor.monitor.Monitor;
 import com.uptimemonitor.monitor.MonitorRepository;
+import com.uptimemonitor.net.PublicOnlyPolicy;
+import com.uptimemonitor.net.TargetPolicy;
 import com.uptimemonitor.web.Website;
 import com.uptimemonitor.web.http.Response;
+import java.net.InetAddress;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
@@ -28,7 +31,8 @@ class MonitorAdminTest {
     private final Database database = TestDatabase.migrated();
     private final MonitorRepository monitors = new MonitorRepository();
     private final Browser browser = new Browser(Website.create(
-            new AdminRoutes(new AdminConfig(PASSWORD, true), Clock.systemUTC(), database, monitors)));
+            new AdminRoutes(new AdminConfig(PASSWORD, true), Clock.systemUTC(), database, monitors,
+                    TargetPolicy.ALLOW_ALL)));
 
     @BeforeEach
     void logIn() {
@@ -56,6 +60,21 @@ class MonitorAdminTest {
                 fields("Renamed", "https://example.com", "120")).status());
         assertEquals("Renamed", all().getFirst().name());
         assertEquals(Duration.ofSeconds(120), all().getFirst().interval());
+    }
+
+    @Test
+    void rejectsAnAddressInAPrivateNetwork() {
+        Browser guarded = new Browser(Website.create(new AdminRoutes(new AdminConfig(PASSWORD, true),
+                Clock.systemUTC(), database, monitors, new PublicOnlyPolicy(InetAddress::getAllByName))));
+        guarded.post("/login", Map.of("password", "correct password"));
+        guarded.get("/admin/monitors/new");
+
+        Response response = guarded.post("/admin/monitors",
+                fields("Metadata", "http://169.254.169.254/latest", "60"));
+
+        assertEquals(422, response.status());
+        assertTrue(Browser.text(response).contains("private network"));
+        assertEquals(List.of(), all());
     }
 
     @Test

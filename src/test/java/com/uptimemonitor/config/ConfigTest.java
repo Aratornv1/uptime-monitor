@@ -80,6 +80,14 @@ class ConfigTest {
     }
 
     @Test
+    void blocksPrivateTargetsByDefault() {
+        assertFalse(Config.from(environment).checks().allowPrivateTargets());
+
+        environment.put("ALLOW_PRIVATE_TARGETS", "true");
+        assertTrue(Config.from(environment).checks().allowPrivateTargets());
+    }
+
+    @Test
     void rejectsInvalidAdminSettings() {
         environment.put("ADMIN_PASSWORD_HASH", "my-password");
         environment.put("COOKIE_SECURE", "no");

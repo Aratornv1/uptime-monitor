@@ -14,6 +14,8 @@ import com.uptimemonitor.incident.ResultRecorder;
 import com.uptimemonitor.monitor.MonitorRepository;
 import com.uptimemonitor.monitor.MonitorSchedule;
 import com.uptimemonitor.monitor.MonitorStateRepository;
+import com.uptimemonitor.net.PublicOnlyPolicy;
+import com.uptimemonitor.net.TargetPolicy;
 import com.uptimemonitor.status.StatusQuery;
 import com.uptimemonitor.web.PublicRoutes;
 import com.uptimemonitor.web.Website;
@@ -22,6 +24,7 @@ import com.uptimemonitor.web.http.Handler;
 import com.uptimemonitor.web.http.WebServer;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
+import java.net.InetAddress;
 import java.time.Clock;
 
 /** Creates the parts of the service and connects them. Other classes receive what they need. */
@@ -43,16 +46,21 @@ final class Service {
         ResultRecorder recorder = new ResultRecorder(database, new MonitorStateRepository(),
                 new CheckHistory(new CheckRepository(), dailyStats), new IncidentRepository(), new AlertRepository());
 
+        TargetPolicy policy = config.checks().allowPrivateTargets()
+                ? TargetPolicy.ALLOW_ALL
+                : new PublicOnlyPolicy(InetAddress::getAllByName);
+
         WebServer web = WebServer.start(config.web().host(), config.web().port(),
-                createWebsite(config, database, dailyStats));
-        CheckRuntime.start(dueMonitors, recorder, web::close, database::close);
+                createWebsite(config, database, dailyStats, policy));
+        CheckRuntime.start(dueMonitors, recorder, policy, web::close, database::close);
         LOG.log(Level.INFO, "The service is running on http://" + config.web().host() + ":" + web.port());
     }
 
-    private static Handler createWebsite(Config config, Database database, DailyStatsRepository dailyStats) {
+    private static Handler createWebsite(Config config, Database database, DailyStatsRepository dailyStats,
+            TargetPolicy policy) {
         Clock clock = Clock.systemUTC();
         return Website.create(
                 new PublicRoutes(new StatusQuery(database, dailyStats), clock),
-                new AdminRoutes(config.admin(), clock, database, new MonitorRepository()));
+                new AdminRoutes(config.admin(), clock, database, new MonitorRepository(), policy));
     }
 }

@@ -4,7 +4,7 @@ import com.uptimemonitor.auth.PasswordHash;
 import java.util.Map;
 
 /** The settings of the service, read from environment variables. */
-public record Config(DatabaseConfig database, WebConfig web, AdminConfig admin) {
+public record Config(DatabaseConfig database, WebConfig web, AdminConfig admin, CheckConfig checks) {
 
     private static final String JDBC_PREFIX = "jdbc:postgresql:";
 
@@ -15,7 +15,8 @@ public record Config(DatabaseConfig database, WebConfig web, AdminConfig admin) 
      */
     public static Config from(Map<String, String> variables) {
         Environment environment = new Environment(variables);
-        Config config = new Config(readDatabase(environment), readWeb(environment), readAdmin(environment));
+        Config config = new Config(readDatabase(environment), readWeb(environment), readAdmin(environment),
+                new CheckConfig(environment.optionalBoolean("ALLOW_PRIVATE_TARGETS", false)));
         environment.check();
         return config;
     }

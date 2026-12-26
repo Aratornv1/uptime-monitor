@@ -19,11 +19,12 @@ final class MonitorController {
 
     private final Database database;
     private final MonitorRepository monitors;
-    private final MonitorFormValidator validator = new MonitorFormValidator();
+    private final MonitorFormValidator validator;
 
-    MonitorController(Database database, MonitorRepository monitors) {
+    MonitorController(Database database, MonitorRepository monitors, MonitorFormValidator validator) {
         this.database = database;
         this.monitors = monitors;
+        this.validator = validator;
     }
 
     Response list(Request request, Session session) {

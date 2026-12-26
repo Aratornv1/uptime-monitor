@@ -3,6 +3,7 @@ package com.uptimemonitor.web.admin;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
+import com.uptimemonitor.net.TargetPolicy;
 import com.uptimemonitor.web.admin.MonitorFormValidator.Result;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -11,7 +12,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class MonitorFormValidatorTest {
 
-    private final MonitorFormValidator validator = new MonitorFormValidator();
+    private final MonitorFormValidator validator = new MonitorFormValidator(TargetPolicy.ALLOW_ALL);
 
     @ParameterizedTest
     @ValueSource(strings = {
