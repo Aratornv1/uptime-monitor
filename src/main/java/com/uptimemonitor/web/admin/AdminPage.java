@@ -13,6 +13,7 @@ final class AdminPage {
         String navigation = """
                 <nav aria-label="Admin">
                 <a href="/admin">Monitors</a>
+                <a href="/admin/failures">Failed checks</a>
                 <form method="post" action="/logout">%s<button class="button-plain" type="submit">Log out</button></form>
                 </nav>""".formatted(csrfField(session));
         return new Page(title, "admin.css", navigation, main).render();

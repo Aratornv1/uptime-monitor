@@ -45,6 +45,14 @@ The service does not follow redirects. A redirect means that the server is alive
 - **FR-10.** The admin receives one Telegram message when an incident opens and one when it closes.
 - **FR-11.** If Telegram is unavailable, the service tries again later. An alert must not be lost.
 
+### Failed requests
+
+- The admin sees the latest failed requests with the address, the HTTP status or the reason, and the response time
+- The page marks the request with which an outage started
+- Every failed check is written to the log, without passwords or query parameters from the address
+
+The service sees only its own requests. It cannot see what other traffic does to a monitored site.
+
 ### Status page
 
 - **FR-12.** The public page shows the current status of every monitor and its uptime for the last 30 days.

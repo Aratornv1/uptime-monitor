@@ -1,4 +1,4 @@
-package com.uptimemonitor.web.status;
+package com.uptimemonitor.web.html;
 
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -6,7 +6,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /** Formats times for visitors. All times are in UTC. */
-final class Times {
+public final class Times {
 
     private static final DateTimeFormatter FULL = formatter("d MMMM yyyy, HH:mm 'UTC'");
     private static final DateTimeFormatter SHORT = formatter("d MMM, HH:mm");
@@ -14,11 +14,11 @@ final class Times {
     private Times() {
     }
 
-    static String full(Instant time) {
+    public static String full(Instant time) {
         return element(time, FULL.format(time));
     }
 
-    static String brief(Instant time) {
+    public static String brief(Instant time) {
         return element(time, SHORT.format(time));
     }
 
