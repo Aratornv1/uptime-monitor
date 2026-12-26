@@ -155,6 +155,10 @@ ORDER BY monitor_id, day;
 
 Days without checks are not returned. The page must show them as "no data", not as 0% or 100%.
 
+### Latest failed checks
+
+The admin page reads failed checks of all monitors. The partial index `checks_failed_idx` holds only failures, so it stays small.
+
 ## Migrations
 
 - Files are stored in `src/main/resources/db/migration` with names such as `001_create_monitors.sql`.

@@ -20,6 +20,7 @@ These routes require a session. Without one, `GET` redirects to `/login` and `PO
 | Method | Path | Result |
 | --- | --- | --- |
 | `GET` | `/admin` | List of monitors with their settings |
+| `GET` | `/admin/failures` | The latest 100 failed requests, with the HTTP status or the reason |
 | `GET` | `/admin/monitors/new` | Empty form |
 | `POST` | `/admin/monitors` | Creates a monitor |
 | `GET` | `/admin/monitors/{id}/edit` | Form with current values |

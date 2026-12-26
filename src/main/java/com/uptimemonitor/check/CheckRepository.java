@@ -4,14 +4,12 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalInt;
 
 /** Reads and writes check results. The caller provides the connection and controls the transaction. */
 public final class CheckRepository {
@@ -44,7 +42,7 @@ public final class CheckRepository {
             try (ResultSet rows = statement.executeQuery()) {
                 List<CheckResult> results = new ArrayList<>();
                 while (rows.next()) {
-                    results.add(read(rows));
+                    results.add(CheckRows.read(rows));
                 }
                 return results;
             }
@@ -70,16 +68,5 @@ public final class CheckRepository {
                 return Optional.ofNullable(rows.getObject("oldest", OffsetDateTime.class)).map(OffsetDateTime::toInstant);
             }
         }
-    }
-
-    private static CheckResult read(ResultSet rows) throws SQLException {
-        // getObject returns null for an empty value. getInt would return 0.
-        Integer statusCode = rows.getObject("status_code", Integer.class);
-        Integer responseTime = rows.getObject("response_time_ms", Integer.class);
-        return new CheckResult(
-                rows.getObject("checked_at", OffsetDateTime.class).toInstant(),
-                statusCode == null ? OptionalInt.empty() : OptionalInt.of(statusCode),
-                Optional.ofNullable(responseTime).map(Duration::ofMillis),
-                Optional.ofNullable(rows.getString("error")).map(CheckError::valueOf));
     }
 }

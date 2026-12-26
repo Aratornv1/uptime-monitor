@@ -17,7 +17,9 @@ public final class Database implements AutoCloseable {
         T apply(Connection connection) throws SQLException;
     }
 
-    private static final int MAX_CONNECTIONS = 10;
+    // Each connection costs memory in PostgreSQL. A query takes milliseconds, so a few are enough.
+    private static final int MAX_CONNECTIONS = 5;
+    private static final int MIN_IDLE_CONNECTIONS = 1;
     private static final Duration CONNECTION_TIMEOUT = Duration.ofSeconds(10);
 
     private static final Duration VALIDATION_TIMEOUT = Duration.ofSeconds(2);
@@ -40,6 +42,7 @@ public final class Database implements AutoCloseable {
         hikari.setUsername(config.user());
         hikari.setPassword(config.password());
         hikari.setMaximumPoolSize(MAX_CONNECTIONS);
+        hikari.setMinimumIdle(MIN_IDLE_CONNECTIONS);
         hikari.setConnectionTimeout(CONNECTION_TIMEOUT.toMillis());
         try {
             return new Database(new HikariDataSource(hikari));

@@ -1,5 +1,6 @@
 package com.uptimemonitor.web.status;
 
+import com.uptimemonitor.web.html.Times;
 import com.uptimemonitor.check.TimeBucket;
 import java.time.Duration;
 import java.time.Instant;
