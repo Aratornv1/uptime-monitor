@@ -2,11 +2,15 @@ package com.uptimemonitor.config;
 
 import com.uptimemonitor.auth.PasswordHash;
 import java.util.Map;
+import java.util.Optional;
+import java.util.regex.Pattern;
 
 /** The settings of the service, read from environment variables. */
-public record Config(DatabaseConfig database, WebConfig web, AdminConfig admin, CheckConfig checks) {
+public record Config(DatabaseConfig database, WebConfig web, AdminConfig admin, CheckConfig checks,
+        Optional<TelegramConfig> telegram) {
 
     private static final String JDBC_PREFIX = "jdbc:postgresql:";
+    private static final Pattern BOT_TOKEN = Pattern.compile("\\d+:[A-Za-z0-9_-]+");
 
     /**
      * Reads the settings and reports every problem at once.
@@ -16,7 +20,8 @@ public record Config(DatabaseConfig database, WebConfig web, AdminConfig admin, 
     public static Config from(Map<String, String> variables) {
         Environment environment = new Environment(variables);
         Config config = new Config(readDatabase(environment), readWeb(environment), readAdmin(environment),
-                new CheckConfig(environment.optionalBoolean("ALLOW_PRIVATE_TARGETS", false)));
+                new CheckConfig(environment.optionalBoolean("ALLOW_PRIVATE_TARGETS", false)),
+                readTelegram(environment));
         environment.check();
         return config;
     }
@@ -46,5 +51,19 @@ public record Config(DatabaseConfig database, WebConfig web, AdminConfig admin, 
             environment.addProblem("ADMIN_PASSWORD_HASH is not valid; create it with the hash-password command");
         }
         return new AdminConfig(hash, secureCookie);
+    }
+
+    private static Optional<TelegramConfig> readTelegram(Environment environment) {
+        String token = environment.optional("TELEGRAM_BOT_TOKEN", "");
+        String chatId = environment.optional("TELEGRAM_CHAT_ID", "");
+        if (token.isEmpty() && chatId.isEmpty()) {
+            return Optional.empty();
+        }
+        if (token.isEmpty() || chatId.isEmpty()) {
+            environment.addProblem("TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID must be set together");
+        } else if (!BOT_TOKEN.matcher(token).matches()) {
+            environment.addProblem("TELEGRAM_BOT_TOKEN does not look like a token from @BotFather");
+        }
+        return Optional.of(new TelegramConfig(token, chatId));
     }
 }

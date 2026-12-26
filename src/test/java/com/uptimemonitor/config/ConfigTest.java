@@ -88,6 +88,20 @@ class ConfigTest {
     }
 
     @Test
+    void readsTelegramSettingsOnlyTogether() {
+        assertTrue(Config.from(environment).telegram().isEmpty());
+
+        environment.put("TELEGRAM_BOT_TOKEN", "123:secret-token");
+        ConfigException error = assertThrows(ConfigException.class, () -> Config.from(environment));
+        assertTrue(error.getMessage().contains("must be set together"));
+        assertFalse(error.getMessage().contains("secret-token"));
+
+        environment.put("TELEGRAM_CHAT_ID", "42");
+        assertEquals("42", Config.from(environment).telegram().orElseThrow().chatId());
+        assertFalse(Config.from(environment).toString().contains("secret-token"));
+    }
+
+    @Test
     void rejectsInvalidAdminSettings() {
         environment.put("ADMIN_PASSWORD_HASH", "my-password");
         environment.put("COOKIE_SECURE", "no");

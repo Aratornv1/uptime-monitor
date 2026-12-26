@@ -57,6 +57,13 @@ The service reads its settings from environment variables. If a required variabl
 
 Without the Telegram variables, the service writes alerts to the log.
 
+To receive alerts in Telegram:
+
+1. Open [@BotFather](https://t.me/BotFather), send `/newbot`, and copy the token.
+2. Send any message to your new bot.
+3. Open `https://api.telegram.org/bot<token>/getUpdates` and copy `chat.id` from the answer.
+4. Put both values into `.env`.
+
 Copy `.env.example` to `.env` and fill in the values. Git ignores `.env`, so the secrets stay on your computer.
 
 Docker Compose reads `.env` automatically, but Java does not. Load it into the current terminal before you start the service:

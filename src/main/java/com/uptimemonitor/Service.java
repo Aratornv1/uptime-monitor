@@ -1,6 +1,11 @@
 package com.uptimemonitor;
 
 import com.uptimemonitor.alert.AlertRepository;
+import com.uptimemonitor.alert.AlertSender;
+import com.uptimemonitor.alert.LogSender;
+import com.uptimemonitor.alert.Notifier;
+import com.uptimemonitor.alert.Outbox;
+import com.uptimemonitor.alert.TelegramSender;
 import com.uptimemonitor.check.CheckHistory;
 import com.uptimemonitor.check.CheckRepository;
 import com.uptimemonitor.check.CheckRuntime;
@@ -52,7 +57,9 @@ final class Service {
 
         WebServer web = WebServer.start(config.web().host(), config.web().port(),
                 createWebsite(config, database, dailyStats, policy));
-        CheckRuntime.start(dueMonitors, recorder, policy, web::close, database::close);
+        Notifier notifier = new Notifier(database, new Outbox(), createSender(config));
+        notifier.start();
+        CheckRuntime.start(dueMonitors, recorder, policy, web::close, notifier::close, database::close);
         LOG.log(Level.INFO, "The service is running on http://" + config.web().host() + ":" + web.port());
     }
 
@@ -62,5 +69,12 @@ final class Service {
         return Website.create(
                 new PublicRoutes(new StatusQuery(database, dailyStats), clock),
                 new AdminRoutes(config.admin(), clock, database, new MonitorRepository(), policy));
+    }
+
+    private static AlertSender createSender(Config config) {
+        return config.telegram()
+                .<AlertSender>map(telegram ->
+                        new TelegramSender(TelegramSender.TELEGRAM, telegram.token(), telegram.chatId()))
+                .orElseGet(LogSender::new);
     }
 }
