@@ -11,6 +11,8 @@ import com.uptimemonitor.incident.IncidentRepository;
 import com.uptimemonitor.incident.ResultRecorder;
 import com.uptimemonitor.monitor.MonitorSchedule;
 import com.uptimemonitor.monitor.MonitorStateRepository;
+import com.uptimemonitor.web.WebRoutes;
+import com.uptimemonitor.web.http.WebServer;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 
@@ -23,7 +25,7 @@ final class Service {
     }
 
     static void start(Config config) {
-        Database database = Database.open(config);
+        Database database = Database.open(config.database());
         new MigrationRunner(database).run();
 
         MonitorSchedule schedule = new MonitorSchedule();
@@ -32,7 +34,8 @@ final class Service {
         ResultRecorder recorder = new ResultRecorder(database, new MonitorStateRepository(),
                 new CheckRepository(), new IncidentRepository(), new AlertRepository());
 
-        CheckRuntime.start(dueMonitors, recorder, database::close);
-        LOG.log(Level.INFO, "The service is running. Press Ctrl+C to stop.");
+        WebServer web = WebServer.start(config.web().host(), config.web().port(), WebRoutes.create());
+        CheckRuntime.start(dueMonitors, recorder, web::close, database::close);
+        LOG.log(Level.INFO, "The service is running on http://" + config.web().host() + ":" + web.port());
     }
 }

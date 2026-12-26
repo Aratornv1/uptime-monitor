@@ -4,6 +4,7 @@ import com.uptimemonitor.config.Config;
 import com.uptimemonitor.config.ConfigException;
 import com.uptimemonitor.console.ConsoleMode;
 import com.uptimemonitor.db.DatabaseException;
+import java.io.UncheckedIOException;
 
 /** Starts the service, or the console mode if the arguments contain URLs. */
 public final class App {
@@ -25,7 +26,7 @@ public final class App {
             }
         } catch (ConfigException | IllegalArgumentException e) {
             exit(2, e);
-        } catch (DatabaseException e) {
+        } catch (DatabaseException | UncheckedIOException e) {
             exit(1, e);
         }
     }

@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ConfigTest {
 
@@ -20,9 +22,27 @@ class ConfigTest {
     void readsTheEnvironment() {
         Config config = Config.from(environment);
 
-        assertEquals("jdbc:postgresql://localhost:54330/uptime", config.databaseUrl());
-        assertEquals("uptime", config.databaseUser());
-        assertEquals("test-password", config.databasePassword());
+        assertEquals("jdbc:postgresql://localhost:54330/uptime", config.database().url());
+        assertEquals("uptime", config.database().user());
+        assertEquals("test-password", config.database().password());
+    }
+
+    @Test
+    void usesDefaultsForTheWebServer() {
+        assertEquals(new WebConfig("127.0.0.1", 8080), Config.from(environment).web());
+
+        environment.put("HOST", "0.0.0.0");
+        environment.put("PORT", "9000");
+        assertEquals(new WebConfig("0.0.0.0", 9000), Config.from(environment).web());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "65536", "http"})
+    void rejectsAnInvalidPort(String port) {
+        environment.put("PORT", port);
+
+        ConfigException error = assertThrows(ConfigException.class, () -> Config.from(environment));
+        assertTrue(error.getMessage().contains("PORT must be a number from 1 to 65535"));
     }
 
     @Test

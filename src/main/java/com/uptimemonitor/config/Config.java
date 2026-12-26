@@ -1,11 +1,9 @@
 package com.uptimemonitor.config;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 
 /** The settings of the service, read from environment variables. */
-public record Config(String databaseUrl, String databaseUser, String databasePassword) {
+public record Config(DatabaseConfig database, WebConfig web) {
 
     private static final String JDBC_PREFIX = "jdbc:postgresql:";
 
@@ -14,34 +12,25 @@ public record Config(String databaseUrl, String databaseUser, String databasePas
      *
      * @throws ConfigException if a variable is missing or invalid
      */
-    public static Config from(Map<String, String> environment) {
-        List<String> problems = new ArrayList<>();
-        String url = required(environment, "DATABASE_URL", problems);
-        String user = required(environment, "DATABASE_USER", problems);
-        String password = required(environment, "DATABASE_PASSWORD", problems);
+    public static Config from(Map<String, String> variables) {
+        Environment environment = new Environment(variables);
+        Config config = new Config(readDatabase(environment), readWeb(environment));
+        environment.check();
+        return config;
+    }
 
+    private static DatabaseConfig readDatabase(Environment environment) {
+        String url = environment.required("DATABASE_URL");
         // The value is not repeated in the message because a JDBC URL can contain a password.
         if (!url.isEmpty() && !url.startsWith(JDBC_PREFIX)) {
-            problems.add("DATABASE_URL must start with " + JDBC_PREFIX);
+            environment.addProblem("DATABASE_URL must start with " + JDBC_PREFIX);
         }
-        if (!problems.isEmpty()) {
-            throw new ConfigException("Invalid configuration:\n- " + String.join("\n- ", problems));
-        }
-        return new Config(url, user, password);
+        return new DatabaseConfig(
+                url, environment.required("DATABASE_USER"), environment.required("DATABASE_PASSWORD"));
     }
 
-    private static String required(Map<String, String> environment, String name, List<String> problems) {
-        String value = environment.get(name);
-        if (value == null || value.isBlank()) {
-            problems.add(name + " is not set");
-            return "";
-        }
-        return value;
-    }
-
-    /** Hides the values, so a secret cannot reach the log by accident. */
-    @Override
-    public String toString() {
-        return "Config[hidden]";
+    private static WebConfig readWeb(Environment environment) {
+        return new WebConfig(
+                environment.optional("HOST", "127.0.0.1"), environment.optionalInt("PORT", 8080, 1, 65_535));
     }
 }
