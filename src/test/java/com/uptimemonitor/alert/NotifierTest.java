@@ -27,7 +27,7 @@ class NotifierTest {
     private final List<String> sent = new ArrayList<>();
     private boolean telegramIsDown;
 
-    private final Notifier notifier = new Notifier(database, new Outbox(), message -> {
+    private final Notifier notifier = new Notifier(new Outbox(database), message -> {
         if (telegramIsDown) {
             throw new SendFailedException("Telegram is unavailable");
         }

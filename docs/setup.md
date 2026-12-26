@@ -47,7 +47,7 @@ The service reads its settings from environment variables. If a required variabl
 | `DATABASE_URL` | yes | `jdbc:postgresql://localhost:54330/uptime` | JDBC address of the database |
 | `DATABASE_USER` | yes | `uptime` | Database user |
 | `DATABASE_PASSWORD` | yes | none | Database password |
-| `ADMIN_PASSWORD_HASH` | yes | none | Output of the `hash-password` command |
+| `ADMIN_PASSWORD_HASH` | yes | none | Output of the `hash-password` command. The password uses Latin letters, digits, and symbols |
 | `HOST` | no | `127.0.0.1` | Address of the web server; use `0.0.0.0` in a container |
 | `PORT` | no | `8080` | Port of the web server |
 | `BEHIND_PROXY` | no | `false` | Set to `true` only when every request comes through a reverse proxy |
