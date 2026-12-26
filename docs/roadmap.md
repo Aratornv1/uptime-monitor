@@ -23,10 +23,12 @@ Priorities show what matters most:
 ## How to work on a task
 
 1. Move the task to **In Progress** on the board. Work on one task at a time.
-2. Create a branch from `main`, for example `feat/um-05-http-checker`.
+2. Create a branch from `dev`, for example `feature/um-05-http-checker`.
 3. Write the code and its tests.
-4. Open a pull request with fewer than 1,000 changed lines.
+4. Open a pull request into `dev` with no more than 1,000 changed lines.
 5. Merge it when CI passes and every acceptance criterion is met, then move the task to **Done**.
+
+At the end of a stage, release the work: `dev` → `stage` → `main`. The full rules are in [Git flow](git-flow.md).
 
 ## Stage 0: Foundation
 

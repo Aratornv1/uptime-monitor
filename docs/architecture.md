@@ -29,19 +29,35 @@ flowchart LR
 
 ```text
 src/main/java/com/uptimemonitor/
-├── App.java        starts and stops everything
+├── App.java        reads the arguments and starts the right mode
+├── Service.java    creates all parts of the service and connects them
 ├── config/         reads environment variables
+├── console/        checks URLs from the command line without a database
 ├── db/             connection pool, transactions, migration runner
-├── monitor/        Monitor, MonitorRepository, form validation
-├── check/          Scheduler, Checker, CheckResult, address guard
-├── incident/       status rules, ResultRecorder, IncidentRepository
-├── alert/          Notifier, TelegramClient, AlertRepository
-└── web/            Router, handlers, HTML views, sessions
+├── monitor/        settings, state, and schedule of monitors
+├── check/          scheduler, HTTP checker, check results
+├── incident/       status rules, incidents, result recorder
+├── alert/          alert outbox, Telegram
+├── auth/           password hash, sessions, login limit
+├── net/            which addresses may be checked
+├── status/         data of the public pages
+├── maintenance/    deletes old results
+├── runtime/        repeated background jobs
+├── text/           formatting shared by pages and alerts
+└── web/            HTTP server, router, pages
 ```
 
 Code is grouped by feature, not by technical layer. Everything about incidents is in one place, so a change usually touches one package.
 
-`App` creates every object and passes dependencies through constructors. This is dependency injection without a framework.
+## Code rules
+
+The code follows the SOLID principles:
+
+- **One responsibility.** A class has one reason to change. Settings, state, and schedule of monitors are three classes, even though they use the same table. If a class needs more than about 150 lines, look for a second responsibility.
+- **Open for extension.** New behavior is a new class. For example, the scheduler works with any `DueMonitors`, so the console mode and the database mode share it.
+- **Replaceable implementations.** Every implementation keeps the promises of its interface, so tests can replace `Checker` with a simple lambda.
+- **Small interfaces.** `Checker`, `DueMonitors`, and `ResultListener` have one method each.
+- **Dependencies come from outside.** Classes receive their dependencies through constructors. Only `Service` creates and connects them. This is dependency injection without a framework.
 
 ## The life of a check
 
@@ -65,7 +81,7 @@ stateDiagram-v2
 
 - A failed check below the threshold only increases the failure counter.
 - A successful check resets the counter to zero.
-- Moving to `DOWN` opens an incident. Moving from `DOWN` to `UP` closes it.
+- Moving to `DOWN` opens an incident. Its start is the time of the first failed check in the row. Moving from `DOWN` to `UP` closes it.
 
 These rules belong in a pure function: it receives the current state and a result, then returns the new state. It needs no database and no clock, so it is easy to test.
 

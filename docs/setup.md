@@ -1,6 +1,6 @@
 # Setup
 
-This guide is for Windows 11. The database steps will work after task UM-03 of the [roadmap](roadmap.md).
+This guide is for Windows 11.
 
 ## Install the tools
 
@@ -44,11 +44,13 @@ The service reads its settings from environment variables. If a required variabl
 
 | Variable | Required | Example | Purpose |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | yes | `jdbc:postgresql://localhost:5432/uptime` | JDBC address of the database |
+| `DATABASE_URL` | yes | `jdbc:postgresql://localhost:54330/uptime` | JDBC address of the database |
 | `DATABASE_USER` | yes | `uptime` | Database user |
 | `DATABASE_PASSWORD` | yes | none | Database password |
 | `ADMIN_PASSWORD_HASH` | yes | none | Output of the `hash-password` command |
+| `HOST` | no | `127.0.0.1` | Address of the web server; use `0.0.0.0` in a container |
 | `PORT` | no | `8080` | Port of the web server |
+| `BEHIND_PROXY` | no | `false` | Set to `true` only when every request comes through a reverse proxy |
 | `COOKIE_SECURE` | no | `true` | Set to `false` only for local work without HTTPS |
 | `ALLOW_PRIVATE_TARGETS` | no | `false` | Set to `true` only to check local sites during development |
 | `TELEGRAM_BOT_TOKEN` | no | none | Token from [@BotFather](https://t.me/BotFather) |
@@ -56,17 +58,46 @@ The service reads its settings from environment variables. If a required variabl
 
 Without the Telegram variables, the service writes alerts to the log.
 
-Never commit real values. Keep them in `.env`, which Git ignores. Java does not read this file by itself: Docker Compose does, and an IDE can be configured to do it.
+To receive alerts in Telegram:
+
+1. Open [@BotFather](https://t.me/BotFather), send `/newbot`, and copy the token.
+2. Send any message to your new bot.
+3. Open `https://api.telegram.org/bot<token>/getUpdates` and copy `chat.id` from the answer.
+4. Put both values into `.env`.
+
+Copy `.env.example` to `.env` and fill in the values. Git ignores `.env`, so the secrets stay on your computer.
+
+Docker Compose reads `.env` automatically, but Java does not. Load it into the current terminal before you start the service:
+
+```powershell
+Get-Content .env | Where-Object { $_ -match '^\w+=' } | ForEach-Object {
+    $name, $value = $_ -split '=', 2
+    Set-Item "env:$name" $value
+}
+```
 
 ## Run the project
 
 ```powershell
-docker compose up -d db
+docker compose up -d --wait db
 .\mvnw.cmd verify
+java -jar target\uptime-monitor.jar hash-password   # first time only; copy the line to .env and load it again
 java -jar target\uptime-monitor.jar
 ```
 
 Then open <http://localhost:8080>.
+
+## Run everything in Docker
+
+This builds the image and starts the service together with its database:
+
+```powershell
+docker compose build
+docker compose run --rm --no-deps app hash-password   # first time only; put the line into .env
+docker compose up -d --wait
+```
+
+Then open <http://localhost:8080>. `docker compose stop` waits for running checks to finish.
 
 ## Common problems
 
@@ -74,6 +105,6 @@ Then open <http://localhost:8080>.
 | --- | --- |
 | `java` is not recognized | The terminal was opened before the installation; open a new one |
 | `mvn -version` shows another Java version | `JAVA_HOME` points to an older JDK |
-| Port 5432 is already in use | Another PostgreSQL server is running; change the port in `compose.yaml` and `DATABASE_URL` |
+| Port 54330 is already in use | Another program uses it; change the port in `compose.yaml` and `DATABASE_URL` |
 | Integration tests cannot find Docker | Docker Desktop is not running |
 | The PostgreSQL 18 container does not start | The volume must be mounted at `/var/lib/postgresql`, not at `/var/lib/postgresql/data` as in older versions |
