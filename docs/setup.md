@@ -1,6 +1,6 @@
 # Setup
 
-This guide is for Windows 11. The database steps will work after task UM-03 of the [roadmap](roadmap.md).
+This guide is for Windows 11.
 
 ## Install the tools
 
@@ -44,7 +44,7 @@ The service reads its settings from environment variables. If a required variabl
 
 | Variable | Required | Example | Purpose |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | yes | `jdbc:postgresql://localhost:5432/uptime` | JDBC address of the database |
+| `DATABASE_URL` | yes | `jdbc:postgresql://localhost:54330/uptime` | JDBC address of the database |
 | `DATABASE_USER` | yes | `uptime` | Database user |
 | `DATABASE_PASSWORD` | yes | none | Database password |
 | `ADMIN_PASSWORD_HASH` | yes | none | Output of the `hash-password` command |
@@ -56,7 +56,16 @@ The service reads its settings from environment variables. If a required variabl
 
 Without the Telegram variables, the service writes alerts to the log.
 
-Never commit real values. Keep them in `.env`, which Git ignores. Java does not read this file by itself: Docker Compose does, and an IDE can be configured to do it.
+Copy `.env.example` to `.env` and fill in the values. Git ignores `.env`, so the secrets stay on your computer.
+
+Docker Compose reads `.env` automatically, but Java does not. Load it into the current terminal before you start the service:
+
+```powershell
+Get-Content .env | Where-Object { $_ -match '^\w+=' } | ForEach-Object {
+    $name, $value = $_ -split '=', 2
+    Set-Item "env:$name" $value
+}
+```
 
 ## Run the project
 
@@ -74,6 +83,6 @@ Then open <http://localhost:8080>.
 | --- | --- |
 | `java` is not recognized | The terminal was opened before the installation; open a new one |
 | `mvn -version` shows another Java version | `JAVA_HOME` points to an older JDK |
-| Port 5432 is already in use | Another PostgreSQL server is running; change the port in `compose.yaml` and `DATABASE_URL` |
+| Port 54330 is already in use | Another program uses it; change the port in `compose.yaml` and `DATABASE_URL` |
 | Integration tests cannot find Docker | Docker Desktop is not running |
 | The PostgreSQL 18 container does not start | The volume must be mounted at `/var/lib/postgresql`, not at `/var/lib/postgresql/data` as in older versions |
