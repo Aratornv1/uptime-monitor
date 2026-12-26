@@ -25,7 +25,7 @@ It is written in plain Java, without Spring or any other framework. The goal is 
 | Database | PostgreSQL 18, accessed with JDBC and HikariCP |
 | Front end | Server-rendered HTML and plain CSS |
 | Tests | JUnit and Testcontainers |
-| Build and delivery | Maven, Docker, GitHub Actions |
+| Build and delivery | Maven, Docker, Caddy, GitHub Actions |
 
 ## Documentation
 
@@ -39,3 +39,4 @@ Read the documents in this order:
 6. [Roadmap](docs/roadmap.md): stages, tasks, and what each stage teaches
 7. [Glossary](docs/glossary.md): technical terms explained in simple English
 8. [Git flow](docs/git-flow.md): branches, releases, and hotfixes
+9. [Deployment](docs/deployment.md): running the service on a server with HTTPS

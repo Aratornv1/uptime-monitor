@@ -28,6 +28,7 @@ import com.uptimemonitor.web.HealthRoutes;
 import com.uptimemonitor.web.PublicRoutes;
 import com.uptimemonitor.web.Website;
 import com.uptimemonitor.web.admin.AdminRoutes;
+import com.uptimemonitor.web.http.BehindProxy;
 import com.uptimemonitor.web.http.Handler;
 import com.uptimemonitor.web.http.WebServer;
 import java.lang.System.Logger;
@@ -74,10 +75,11 @@ final class Service {
     private static Handler createWebsite(Config config, Database database, DailyStatsRepository dailyStats,
             TargetPolicy policy) {
         Clock clock = Clock.systemUTC();
-        return Website.create(
+        Handler website = Website.create(
                 new HealthRoutes(database::isAvailable),
                 new PublicRoutes(new StatusQuery(database, dailyStats), clock),
                 new AdminRoutes(config.admin(), clock, database, new MonitorRepository(), policy));
+        return config.web().behindProxy() ? new BehindProxy(website) : website;
     }
 
     private static AlertSender createSender(Config config) {

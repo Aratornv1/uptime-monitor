@@ -50,6 +50,7 @@ The service reads its settings from environment variables. If a required variabl
 | `ADMIN_PASSWORD_HASH` | yes | none | Output of the `hash-password` command |
 | `HOST` | no | `127.0.0.1` | Address of the web server; use `0.0.0.0` in a container |
 | `PORT` | no | `8080` | Port of the web server |
+| `BEHIND_PROXY` | no | `false` | Set to `true` only when every request comes through a reverse proxy |
 | `COOKIE_SECURE` | no | `true` | Set to `false` only for local work without HTTPS |
 | `ALLOW_PRIVATE_TARGETS` | no | `false` | Set to `true` only to check local sites during development |
 | `TELEGRAM_BOT_TOKEN` | no | none | Token from [@BotFather](https://t.me/BotFather) |
