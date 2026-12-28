@@ -18,6 +18,7 @@ It is written in plain Java, without Spring or any other framework. The goal is 
 - Sends Telegram alerts that survive a restart or a Telegram outage
 - Shows a public status page with 30 days of history, and response times for each site
 - Lets a single admin manage monitors in the browser
+- Lists the latest failed requests for the admin, with the HTTP status or the reason
 - Refuses to check addresses in private networks
 
 ## Quick start
